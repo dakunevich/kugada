@@ -4,16 +4,38 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    groups:
+      docker-actions:
+        patterns:
+          - "docker/*"
 
   - package-ecosystem: gomod
     directory: /backend
     schedule:
       interval: weekly
+    groups:
+      kubernetes:
+        patterns:
+          - "k8s.io/*"
+          - "sigs.k8s.io/*"
 
   - package-ecosystem: npm
     directory: /frontend
     schedule:
       interval: weekly
+    groups:
+      testing:
+        patterns:
+          - "vitest"
+          - "@vitest/*"
+          - "@testing-library/*"
+          - "jsdom"
+          - "msw"
+      vite-toolchain:
+        patterns:
+          - "vite"
+          - "@vitejs/*"
+          - "@tailwindcss/*"
 
   - package-ecosystem: docker
     directory: /
