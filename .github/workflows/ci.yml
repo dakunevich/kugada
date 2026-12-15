@@ -24,7 +24,7 @@ jobs:
 
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
-          go-version: "1.23"
+          go-version: "1.27"
           cache-dependency-path: backend/go.sum
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -70,7 +70,7 @@ jobs:
 
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
-          go-version: "1.23"
+          go-version: "1.27"
           cache-dependency-path: backend/go.sum
 
       - name: Run envtest integration tests
@@ -80,9 +80,59 @@ jobs:
         working-directory: backend
         run: go test -bench=BenchmarkBuild300Routes500Nodes -benchmem ./internal/topology/...
 
+  security:
+    name: Security (zizmor, Trivy Code/IaC & Image, govulncheck)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Audit GitHub Actions workflows with zizmor
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          inputs: .github/workflows
+          persona: regular
+          advanced-security: false
+          annotations: true
+
+      - name: Trivy scan (source code, dependencies, secrets, IaC)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret,misconfig
+          severity: CRITICAL,HIGH
+          exit-code: "1"
+          ignore-unfixed: true
+          skip-dirs: deploy/test-fixtures
+
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: "1.27"
+          cache-dependency-path: backend/go.sum
+
+      - name: Go vulnerability check (govulncheck)
+        working-directory: backend
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./...
+
+      - name: Build Docker image
+        run: docker build -t kugada:ci .
+
+      - name: Trivy scan (Docker image)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: kugada:ci
+          severity: CRITICAL,HIGH
+          exit-code: "1"
+          ignore-unfixed: true
+
   e2e-and-security:
-    name: Full E2E (kind + Cilium + HA) & Security
-    needs: [fast-check, integration]
+    name: Full E2E (kind + Cilium + HA)
+    needs: [fast-check, integration, security]
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
@@ -90,29 +140,12 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
-        with:
-          go-version: "1.23"
-          cache-dependency-path: backend/go.sum
-
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
 
-      - name: Go vulnerability check (govulncheck)
-        working-directory: backend
-        run: go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./...
-
       - name: Build Docker image
         run: docker build -t kugada:e2e .
-
-      - name: Trivy container image scan
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-        with:
-          image-ref: kugada:e2e
-          severity: CRITICAL,HIGH
-          exit-code: "1"
-          ignore-unfixed: true
 
       - name: Create kind + Cilium Gateway API cluster with fixtures
         run: |

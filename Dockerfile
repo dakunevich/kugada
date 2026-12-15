@@ -9,7 +9,7 @@ RUN npm ci
 COPY frontend/ ./
 RUN npm run gen:types && npm run build
 
-FROM --platform=$BUILDPLATFORM golang:1.23-alpine AS backend-builder
+FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS backend-builder
 ARG TARGETOS
 ARG TARGETARCH
 ARG VERSION=0.1.0-dev

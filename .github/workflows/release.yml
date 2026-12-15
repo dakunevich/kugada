@@ -64,12 +64,17 @@ jobs:
           persist-credentials: false
 
       - name: Login to GHCR OCI Registry
+        env:
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login ghcr.io -u "${{ github.actor }}" --password-stdin
+          echo "$GHCR_TOKEN" | helm registry login ghcr.io -u "$GHCR_USER" --password-stdin
 
       - name: Package and push chart
+        env:
+          REPO_OWNER: ${{ github.repository_owner }}
         run: |
           CHART_VERSION="${GITHUB_REF_NAME#v}"
           helm lint charts/kugada
           helm package charts/kugada --version "${CHART_VERSION}" --app-version "${CHART_VERSION}"
-          helm push "kugada-${CHART_VERSION}.tgz" "oci://ghcr.io/${{ github.repository_owner }}/charts"
+          helm push "kugada-${CHART_VERSION}.tgz" "oci://ghcr.io/${REPO_OWNER}/charts"
