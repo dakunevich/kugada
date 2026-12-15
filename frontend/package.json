@@ -45,7 +45,7 @@
     "@types/react-dom": "^19.1.0",
     "@vitejs/plugin-react": "^4.3.4",
     "jsdom": "^31.2.0",
-    "msw": "^2.15.0",
+    "msw": "^3.0.10",
     "openapi-typescript": "^7.6.1",
     "tailwindcss": "^4.1.1",
     "typescript": "^5.8.2",
