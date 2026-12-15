@@ -1,0 +1,86 @@
+suite: Strictly Read-Only RBAC (Cluster and Strict Namespaced Modes)
+templates:
+  - templates/rbac.yaml
+tests:
+  - it: creates Read-Only ClusterRole with zero write verbs and zero Secret access by default
+    asserts:
+      - hasDocuments:
+          count: 2
+      - isKind:
+          of: ClusterRole
+        documentIndex: 0
+      - isKind:
+          of: ClusterRoleBinding
+        documentIndex: 1
+      - contains:
+          path: rules[0].resources
+          content: httproutes
+        documentIndex: 0
+      - contains:
+          path: rules[0].resources
+          content: tlsroutes
+        documentIndex: 0
+      - notContains:
+          path: rules[1].resources
+          content: secrets
+        documentIndex: 0
+      - notContains:
+          path: rules[0].verbs
+          content: create
+        documentIndex: 0
+      - notContains:
+          path: rules[0].verbs
+          content: update
+        documentIndex: 0
+      - notContains:
+          path: rules[0].verbs
+          content: patch
+        documentIndex: 0
+      - notContains:
+          path: rules[0].verbs
+          content: delete
+        documentIndex: 0
+
+  - it: creates only per-namespace Role and RoleBinding in strict namespaced mode
+    set:
+      rbac:
+        scope: namespaced
+      config:
+        watchNamespaces:
+          - team-a
+          - team-b
+    asserts:
+      - hasDocuments:
+          count: 4
+      - isKind:
+          of: Role
+        documentIndex: 0
+      - equal:
+          path: metadata.namespace
+          value: team-a
+        documentIndex: 0
+      - isKind:
+          of: RoleBinding
+        documentIndex: 1
+      - equal:
+          path: metadata.namespace
+          value: team-a
+        documentIndex: 1
+      - isKind:
+          of: Role
+        documentIndex: 2
+      - equal:
+          path: metadata.namespace
+          value: team-b
+        documentIndex: 2
+      - isKind:
+          of: RoleBinding
+        documentIndex: 3
+      - equal:
+          path: metadata.namespace
+          value: team-b
+        documentIndex: 3
+      - notContains:
+          path: rules[1].resources
+          content: secrets
+        documentIndex: 0

@@ -1,0 +1,99 @@
+# High Availability defaults: minimum 2 Active-Active stateless replicas (no inter-pod state sync required).
+replicaCount: 2
+
+image:
+  repository: ghcr.io/dakunevich/kugada
+  pullPolicy: IfNotPresent
+  tag: ""
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  automount: true
+  annotations: {}
+  name: ""
+
+# Strictly Read-Only RBAC (v1.0 has zero write permissions and zero Secret.data access).
+# scope: "cluster" (default ClusterRole) or "namespaced" (strict Role per config.watchNamespaces).
+rbac:
+  create: true
+  scope: "cluster"
+
+config:
+  port: 8080
+  basePath: ""
+  # Comma-separated or YAML list of namespaces to watch. Empty = cluster-wide.
+  watchNamespaces: []
+  enableEndpointSlices: true
+  logLevel: "info"
+
+podAnnotations: {}
+podLabels: {}
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  fsGroup: 65532
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+service:
+  type: ClusterIP
+  port: 80
+
+# Dedicated Prometheus metrics port (kept separate from external HTTPRoute).
+metrics:
+  enabled: true
+  port: 9090
+  serviceMonitor:
+    enabled: false
+    namespace: ""
+    interval: 30s
+    scrapeTimeout: 10s
+    labels: {}
+
+# Optional Gateway API HTTPRoute to expose Kugada via Cilium Gateway (or any Gateway API controller).
+httpRoute:
+  enabled: false
+  annotations: {}
+  parentRefs: []
+  hostnames: []
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 32Mi
+  limits:
+    cpu: 300m
+    memory: 128Mi
+
+updateStrategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxUnavailable: 0
+    maxSurge: 1
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+# Spread HA replicas across nodes by default.
+topologySpreadConstraints:
+  - maxSkew: 1
+    topologyKey: kubernetes.io/hostname
+    whenUnsatisfiable: ScheduleAnyway
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

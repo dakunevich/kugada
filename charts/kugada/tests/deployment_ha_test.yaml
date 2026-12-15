@@ -1,0 +1,82 @@
+suite: High Availability, SecurityContext, Probes, ServiceMonitor, and HTTPRoute
+templates:
+  - templates/deployment.yaml
+  - templates/pdb.yaml
+  - templates/service.yaml
+  - templates/servicemonitor.yaml
+  - templates/httproute.yaml
+tests:
+  - it: enforces HA defaults (replicaCount 2, maxUnavailable 0, PDB minAvailable 1) and non-root SecurityContext
+    asserts:
+      - equal:
+          path: spec.replicas
+          value: 2
+        template: templates/deployment.yaml
+      - equal:
+          path: spec.strategy.rollingUpdate.maxUnavailable
+          value: 0
+        template: templates/deployment.yaml
+      - equal:
+          path: spec.template.spec.securityContext.runAsNonRoot
+          value: true
+        template: templates/deployment.yaml
+      - equal:
+          path: spec.template.spec.securityContext.runAsUser
+          value: 65532
+        template: templates/deployment.yaml
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem
+          value: true
+        template: templates/deployment.yaml
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.allowPrivilegeEscalation
+          value: false
+        template: templates/deployment.yaml
+      - contains:
+          path: spec.template.spec.containers[0].securityContext.capabilities.drop
+          content: ALL
+        template: templates/deployment.yaml
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.httpGet.path
+          value: /api/v1/readyz
+        template: templates/deployment.yaml
+      - equal:
+          path: spec.minAvailable
+          value: 1
+        template: templates/pdb.yaml
+
+  - it: wires BASE_PATH into probes and HTTPRoute and exposes metrics separately via ServiceMonitor
+    set:
+      config:
+        basePath: /kugada
+      metrics:
+        enabled: true
+        serviceMonitor:
+          enabled: true
+      httpRoute:
+        enabled: true
+        parentRefs:
+          - name: main-gw
+            namespace: kugada-infra
+        hostnames:
+          - ops.kugada.local
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.httpGet.path
+          value: /kugada/api/v1/readyz
+        template: templates/deployment.yaml
+      - equal:
+          path: spec.rules[0].matches[0].path.value
+          value: /kugada
+        template: templates/httproute.yaml
+      - equal:
+          path: spec.rules[0].backendRefs[0].port
+          value: 80
+        template: templates/httproute.yaml
+      - isKind:
+          of: ServiceMonitor
+        template: templates/servicemonitor.yaml
+      - equal:
+          path: spec.endpoints[0].port
+          value: metrics
+        template: templates/servicemonitor.yaml

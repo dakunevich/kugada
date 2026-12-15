@@ -1,0 +1,17 @@
+apiVersion: v2
+name: kugada
+description: Kugada (Kubernetes Gateway Dashboard) — standalone read-only visual topology and diagnostics dashboard for Kubernetes Gateway API
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+home: https://kugada.io
+icon: https://raw.githubusercontent.com/dakunevich/kugada/main/assets/kugada-logo.svg
+keywords:
+  - kubernetes
+  - gateway-api
+  - cilium
+  - envoy
+  - dashboard
+  - topology
+maintainers:
+  - name: Kugada Authors

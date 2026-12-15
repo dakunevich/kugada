@@ -1,0 +1,9 @@
+Kugada (Kubernetes Gateway Dashboard) has been installed!
+
+Access the Read-Only UI locally via port-forward:
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "kugada.fullname" . }} 8080:{{ .Values.service.port }}
+  open http://localhost:8080{{ include "kugada.normalizedBasePath" . }}
+{{- if .Values.metrics.enabled }}
+
+Prometheus metrics are exposed separately on port {{ .Values.metrics.port }} (/metrics).
+{{- end }}

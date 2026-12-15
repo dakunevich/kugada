@@ -3,7 +3,7 @@ VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo 0.1.
 IMAGE ?= ghcr.io/dakunevich/kugada:$(VERSION)
 CLUSTER_NAME ?= kugada-dev
 
-.PHONY: help dev gen-types build test test-backend test-frontend test-integration test-e2e lint cluster-up cluster-down fixtures-apply docker-build
+.PHONY: help dev gen-types build test test-backend test-frontend test-integration test-helm test-e2e lint cluster-up cluster-down fixtures-apply docker-build
 
 help: ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
@@ -35,6 +35,10 @@ test-frontend: ## Run TypeScript typecheck and Vitest component tests
 test-integration: ## Run Go envtest integration tests against real local kube-apiserver + etcd
 	@ASSETS=$${KUBEBUILDER_ASSETS:-$$(go run sigs.k8s.io/controller-runtime/tools/setup-envtest@release-0.20 use 1.32.x -p path)}; \
 	cd backend && KUBEBUILDER_ASSETS="$$ASSETS" go test -race -tags=integration -v ./internal/k8s/...
+
+test-helm: ## Lint Helm chart and run helm-unittest suite
+	helm lint charts/kugada
+	helm unittest charts/kugada
 
 test-e2e: ## Run Playwright E2E tests
 	cd e2e && npm test

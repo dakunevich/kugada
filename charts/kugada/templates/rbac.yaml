@@ -1,0 +1,104 @@
+{{- if .Values.rbac.create }}
+{{- if eq .Values.rbac.scope "namespaced" }}
+{{- $namespaces := .Values.config.watchNamespaces }}
+{{- if eq (len $namespaces) 0 }}
+{{- $namespaces = list .Release.Namespace }}
+{{- end }}
+{{- range $ns := $namespaces }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ include "kugada.fullname" $ }}-readonly
+  namespace: {{ $ns }}
+  labels:
+    {{- include "kugada.labels" $ | nindent 4 }}
+rules:
+  - apiGroups: ["gateway.networking.k8s.io"]
+    resources:
+      - gateways
+      - httproutes
+      - grpcroutes
+      - tlsroutes
+      - tcproutes
+      - referencegrants
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources:
+      - services
+      - events
+    verbs: ["get", "list", "watch"]
+  {{- if $.Values.config.enableEndpointSlices }}
+  - apiGroups: ["discovery.k8s.io"]
+    resources:
+      - endpointslices
+    verbs: ["get", "list", "watch"]
+  {{- end }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ include "kugada.fullname" $ }}-readonly
+  namespace: {{ $ns }}
+  labels:
+    {{- include "kugada.labels" $ | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ include "kugada.fullname" $ }}-readonly
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "kugada.serviceAccountName" $ }}
+    namespace: {{ $.Release.Namespace }}
+{{- end }}
+{{- else }}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "kugada.fullname" . }}-readonly
+  labels:
+    {{- include "kugada.labels" . | nindent 4 }}
+rules:
+  - apiGroups: ["gateway.networking.k8s.io"]
+    resources:
+      - gatewayclasses
+      - gateways
+      - httproutes
+      - grpcroutes
+      - tlsroutes
+      - tcproutes
+      - referencegrants
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources:
+      - services
+      - namespaces
+      - events
+    verbs: ["get", "list", "watch"]
+  {{- if .Values.config.enableEndpointSlices }}
+  - apiGroups: ["discovery.k8s.io"]
+    resources:
+      - endpointslices
+    verbs: ["get", "list", "watch"]
+  {{- end }}
+  - apiGroups: ["apiextensions.k8s.io"]
+    resources:
+      - customresourcedefinitions
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ include "kugada.fullname" . }}-readonly
+  labels:
+    {{- include "kugada.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ include "kugada.fullname" . }}-readonly
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "kugada.serviceAccountName" . }}
+    namespace: {{ .Release.Namespace }}
+{{- end }}
+{{- end }}
