@@ -34,6 +34,10 @@ kubectl config use-context "kind-${CLUSTER_NAME}"
 echo "==> Installing Kubernetes Gateway API CRDs (${GATEWAY_API_VERSION}, experimental channel)..."
 kubectl apply --server-side -f "https://github.com/kubernetes-sigs/gateway-api/releases/download/${GATEWAY_API_VERSION}/experimental-install.yaml"
 
+echo "==> Detecting control-plane InternalIP for Cilium kubeProxyReplacement..."
+CONTROL_PLANE_IP="$(kubectl get node "${CLUSTER_NAME}-control-plane" -o jsonpath='{.status.addresses[?(@.type=="InternalIP")].address}')"
+echo "    Control-plane IP: ${CONTROL_PLANE_IP}"
+
 echo "==> Installing Cilium ${CILIUM_VERSION} with Gateway API enabled..."
 helm repo add cilium https://helm.cilium.io/ >/dev/null 2>&1 || true
 helm repo update cilium >/dev/null
@@ -41,11 +45,13 @@ helm upgrade --install cilium cilium/cilium \
   --version "${CILIUM_VERSION}" \
   --namespace kube-system \
   --set kubeProxyReplacement=true \
+  --set k8sServiceHost="${CONTROL_PLANE_IP}" \
+  --set k8sServicePort=6443 \
   --set gatewayAPI.enabled=true \
   --set l2announcements.enabled=true \
   --set externalIPs.enabled=true \
   --set operator.replicas=1 \
-  --wait
+  --wait --timeout=3m
 
 echo "==> Waiting for GatewayClass 'cilium'..."
 kubectl wait --for=condition=Accepted gatewayclass/cilium --timeout=120s || true

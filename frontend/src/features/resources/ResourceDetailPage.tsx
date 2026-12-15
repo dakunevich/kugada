@@ -20,6 +20,17 @@ type DetailTab = "summary" | "relations" | "yaml" | "events";
 
 const NODE_TYPES = { kugadaNode: TopologyNodeCard };
 
+const FLOW_TIER_ORDER: Record<string, number> = {
+  GatewayClass: 0,
+  Gateway: 1,
+  Listener: 2,
+  HTTPRoute: 3,
+  GRPCRoute: 3,
+  TLSRoute: 3,
+  TCPRoute: 3,
+  Service: 4,
+};
+
 function statusVariant(status: ResourceDetailResponse["status"]) {
   if (status === "healthy") return "healthy" as const;
   if (status === "warning") return "warning" as const;
@@ -178,16 +189,22 @@ export function ResourceDetailPage() {
             {t("resources.requestFlow")}
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            {detail.relations.nodes.map((n, idx) => (
-              <div key={n.id} className="inline-flex items-center gap-2">
-                {idx > 0 && <ArrowRight className="w-3.5 h-3.5 text-[var(--muted)]" />}
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--bg)] font-mono">
-                  <span className="text-[10px] text-[var(--muted)]">{n.kind}</span>
-                  <span>{n.namespace && n.kind !== "Listener" ? `${n.namespace}/${n.name}` : n.name}</span>
-                  <Badge variant={statusVariant(n.status)}>{n.status}</Badge>
-                </span>
-              </div>
-            ))}
+            {[...detail.relations.nodes]
+              .sort(
+                (a, b) =>
+                  (FLOW_TIER_ORDER[a.kind] ?? 9) - (FLOW_TIER_ORDER[b.kind] ?? 9) ||
+                  a.id.localeCompare(b.id),
+              )
+              .map((n, idx) => (
+                <div key={n.id} className="inline-flex items-center gap-2">
+                  {idx > 0 && <ArrowRight className="w-3.5 h-3.5 text-[var(--muted)]" />}
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--bg)] font-mono">
+                    <span className="text-[10px] text-[var(--muted)]">{n.kind}</span>
+                    <span>{n.namespace && n.kind !== "Listener" ? `${n.namespace}/${n.name}` : n.name}</span>
+                    <Badge variant={statusVariant(n.status)}>{n.status}</Badge>
+                  </span>
+                </div>
+              ))}
           </div>
         </section>
       )}
