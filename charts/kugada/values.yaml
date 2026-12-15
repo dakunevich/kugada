@@ -51,6 +51,7 @@ securityContext:
 service:
   type: ClusterIP
   port: 80
+  nodePort: null
 
 # Dedicated Prometheus metrics port (kept separate from external HTTPRoute).
 metrics:

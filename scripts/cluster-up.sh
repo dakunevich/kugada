@@ -22,6 +22,10 @@ networking:
   kubeProxyMode: none
 nodes:
   - role: control-plane
+    extraPortMappings:
+      - containerPort: 30080
+        hostPort: ${KUGADA_HOST_PORT:-18080}
+        protocol: TCP
   - role: worker
   - role: worker
 EOF

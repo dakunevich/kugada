@@ -77,6 +77,10 @@ spec:
               port: http
             initialDelaySeconds: 2
             periodSeconds: 5
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 3
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
       {{- if .Values.topologySpreadConstraints }}

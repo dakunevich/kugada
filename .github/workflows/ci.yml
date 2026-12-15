@@ -170,6 +170,8 @@ jobs:
             --set image.tag=e2e \
             --set image.pullPolicy=Never \
             --set replicaCount=2 \
+            --set service.type=NodePort \
+            --set service.nodePort=30080 \
             --wait --timeout=120s
 
       - name: Run Playwright E2E (Overview, Topology, Live SSE, HA Failover)
@@ -180,8 +182,5 @@ jobs:
         run: |
           npm install
           npx playwright install --with-deps chromium
-          kubectl port-forward svc/kugada 18080:80 &
-          PF_PID=$!
-          trap "kill $PF_PID 2>/dev/null || true" EXIT
-          sleep 3
+          curl -fsS --retry 15 --retry-delay 1 http://127.0.0.1:18080/api/v1/healthz
           npm test

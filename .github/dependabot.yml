@@ -43,7 +43,7 @@ updates:
     ignore:
       # openapi-typescript@7.x requires peer typescript ^5.x
       - dependency-name: "typescript"
-        versions: [">= 7.0.0"]
+        versions: [">= 6.0.0"]
       # @tanstack/react-table v9 is a breaking API rewrite; stay on v8 for now
       - dependency-name: "@tanstack/react-table"
         versions: [">= 9.0.0"]

@@ -6,5 +6,5 @@ test("Iteration 0 smoke: Kugada UI loads and healthz returns 200", async ({ page
 
   await page.goto("/");
   await expect(page.getByText("Kugada")).toBeVisible();
-  await expect(page.getByText("Online")).toBeVisible();
+  await expect(page.getByText("Live SSE")).toBeVisible({ timeout: 10_000 });
 });
