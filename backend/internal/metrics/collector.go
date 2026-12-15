@@ -1,3 +1,4 @@
+// Package metrics exposes Kugada operational and Gateway API diagnostic metrics for Prometheus.
 package metrics
 
 import (

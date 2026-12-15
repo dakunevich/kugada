@@ -1,3 +1,4 @@
+// Package sse implements the debounced Server-Sent Events broadcast broker for live UI updates.
 package sse
 
 import (

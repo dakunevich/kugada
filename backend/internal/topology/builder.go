@@ -1,3 +1,4 @@
+// Package topology builds the deterministic 5-tier Kubernetes Gateway API routing graph.
 package topology
 
 import (
@@ -174,15 +175,25 @@ func SnapshotFromStore(store StoreReader) (Snapshot, error) {
 	return snap, nil
 }
 
-// Deterministic node ID constructors.
+// GatewayClassID returns the deterministic node ID for a GatewayClass.
 func GatewayClassID(name string) string { return "GatewayClass/" + name }
-func GatewayID(ns, name string) string  { return "Gateway/" + ns + "/" + name }
+
+// GatewayID returns the deterministic node ID for a Gateway.
+func GatewayID(ns, name string) string { return "Gateway/" + ns + "/" + name }
+
+// ListenerID returns the deterministic node ID for a Gateway listener.
 func ListenerID(gwNS, gwName, listenerName string) string {
 	return "Listener/" + gwNS + "/" + gwName + "/" + listenerName
 }
+
+// RouteID returns the deterministic node ID for a route resource.
 func RouteID(kind, ns, name string) string { return kind + "/" + ns + "/" + name }
-func ServiceID(ns, name string) string     { return "Service/" + ns + "/" + name }
-func EdgeID(src, dst string) string        { return "edge:" + src + "->" + dst }
+
+// ServiceID returns the deterministic node ID for a Kubernetes Service.
+func ServiceID(ns, name string) string { return "Service/" + ns + "/" + name }
+
+// EdgeID returns the deterministic ID for a directed graph edge.
+func EdgeID(src, dst string) string { return "edge:" + src + "->" + dst }
 
 // Build computes the deterministic 5-level routing topology graph and applies FilterOptions.
 func Build(snap Snapshot, filter FilterOptions) Graph {
@@ -422,9 +433,10 @@ func (b *builder) addGatewayAndListeners(gw *unstructured.Unstructured) {
 			IssueIDs: []string{},
 		}
 		edgeStatus := "valid"
-		if l.status == "error" {
+		switch l.status {
+		case "error":
 			edgeStatus = "error"
-		} else if l.status == "warning" {
+		case "warning":
 			edgeStatus = "warning"
 		}
 		b.putEdge(Edge{

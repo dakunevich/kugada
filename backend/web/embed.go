@@ -1,3 +1,4 @@
+// Package web embeds the built frontend static assets into the Kugada server binary.
 package web
 
 import (

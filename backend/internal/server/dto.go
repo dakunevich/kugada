@@ -1,3 +1,4 @@
+// Package server implements the HTTP REST API, SSE endpoint, embedded SPA handler, and Pro extension hooks.
 package server
 
 import (

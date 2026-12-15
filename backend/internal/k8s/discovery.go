@@ -16,6 +16,7 @@ import (
 	"k8s.io/client-go/kubernetes"
 )
 
+// Gateway API group and CRD bundle metadata annotation constants.
 const (
 	GatewayAPIGroup         = "gateway.networking.k8s.io"
 	BundleVersionAnnotation = "gateway.networking.k8s.io/bundle-version"

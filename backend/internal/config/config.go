@@ -1,3 +1,4 @@
+// Package config loads and validates runtime environment configuration for Kugada.
 package config
 
 import (

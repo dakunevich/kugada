@@ -1,3 +1,4 @@
+// Command server starts the Kugada HTTP API, SSE stream, embedded SPA, and Prometheus metrics servers.
 package main
 
 import (

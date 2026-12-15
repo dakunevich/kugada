@@ -1,3 +1,4 @@
+// Package k8s handles Kubernetes client setup, Gateway API CRD discovery, and read-only Informer caching.
 package k8s
 
 import (

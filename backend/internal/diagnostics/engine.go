@@ -1,3 +1,4 @@
+// Package diagnostics implements Kugada's Gateway API rule engine and overview aggregator.
 package diagnostics
 
 import (
@@ -802,18 +803,18 @@ func GenerateReferenceGrantYAML(fromGroup, fromKind, fromNS, toGroup, toKind, to
 	sb.WriteString("apiVersion: gateway.networking.k8s.io/v1beta1\n")
 	sb.WriteString("kind: ReferenceGrant\n")
 	sb.WriteString("metadata:\n")
-	sb.WriteString(fmt.Sprintf("  name: %s\n", grantName))
-	sb.WriteString(fmt.Sprintf("  namespace: %s\n", toNS))
+	fmt.Fprintf(&sb, "  name: %s\n", grantName)
+	fmt.Fprintf(&sb, "  namespace: %s\n", toNS)
 	sb.WriteString("spec:\n")
 	sb.WriteString("  from:\n")
-	sb.WriteString(fmt.Sprintf("    - group: %s\n", fromGroup))
-	sb.WriteString(fmt.Sprintf("      kind: %s\n", fromKind))
-	sb.WriteString(fmt.Sprintf("      namespace: %s\n", fromNS))
+	fmt.Fprintf(&sb, "    - group: %s\n", fromGroup)
+	fmt.Fprintf(&sb, "      kind: %s\n", fromKind)
+	fmt.Fprintf(&sb, "      namespace: %s\n", fromNS)
 	sb.WriteString("  to:\n")
-	sb.WriteString(fmt.Sprintf("    - group: %q\n", toGroup))
-	sb.WriteString(fmt.Sprintf("      kind: %s\n", toKind))
+	fmt.Fprintf(&sb, "    - group: %q\n", toGroup)
+	fmt.Fprintf(&sb, "      kind: %s\n", toKind)
 	if toName != "" {
-		sb.WriteString(fmt.Sprintf("      name: %s\n", toName))
+		fmt.Fprintf(&sb, "      name: %s\n", toName)
 	}
 	return sb.String()
 }

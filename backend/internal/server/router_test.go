@@ -281,7 +281,7 @@ func TestStreamEndpointUnderBasePath(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GET /kugada/api/v1/stream: %v", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	scanner := bufio.NewScanner(resp.Body)
 	if !scanner.Scan() || scanner.Text() != "event: connected" {
