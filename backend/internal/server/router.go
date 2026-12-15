@@ -14,6 +14,7 @@ import (
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 
 	"github.com/dakunevich/kugada/backend/internal/config"
+	"github.com/dakunevich/kugada/backend/internal/diagnostics"
 	"github.com/dakunevich/kugada/backend/internal/topology"
 )
 
@@ -62,6 +63,8 @@ func NewHandler(opts ...Option) http.Handler {
 	mux.HandleFunc("GET /api/v1/healthz", handleHealthz(cfg))
 	mux.HandleFunc("GET /api/v1/readyz", handleReadyz(cfg))
 	mux.HandleFunc("GET /api/v1/discovery", handleDiscovery(cfg))
+	mux.HandleFunc("GET /api/v1/overview", handleOverview(cfg))
+	mux.HandleFunc("GET /api/v1/diagnostics", handleDiagnostics(cfg))
 	mux.HandleFunc("GET /api/v1/topology", handleTopology(cfg))
 	mux.HandleFunc("GET /api/v1/resources/{kind}", handleListResources(cfg))
 	mux.HandleFunc("GET /api/v1/resources/{kind}/{name}", handleGetClusterResource(cfg))
@@ -139,6 +142,64 @@ func handleDiscovery(cfg *options) http.HandlerFunc {
 	}
 }
 
+func handleOverview(cfg *options) http.HandlerFunc {
+	return func(w http.ResponseWriter, _ *http.Request) {
+		if cfg.store == nil {
+			writeJSON(w, http.StatusServiceUnavailable, ErrorResponse{
+				Error: "kubernetes store not initialized",
+				Code:  "STORE_UNAVAILABLE",
+			})
+			return
+		}
+		snap, err := topology.SnapshotFromStore(cfg.store)
+		if err != nil {
+			cfg.logger.Error("failed to read snapshot for overview", "error", err)
+			writeJSON(w, http.StatusInternalServerError, ErrorResponse{
+				Error: "failed to build overview",
+				Code:  "OVERVIEW_ERROR",
+			})
+			return
+		}
+		issues := diagnostics.Evaluate(snap)
+		if cfg.metrics != nil {
+			cfg.metrics.ReplaceDiagnosticIssues(diagnostics.MetricCounts(issues))
+		}
+		writeJSON(w, http.StatusOK, diagnostics.BuildOverview(snap, issues))
+	}
+}
+
+func handleDiagnostics(cfg *options) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if cfg.store == nil {
+			writeJSON(w, http.StatusServiceUnavailable, ErrorResponse{
+				Error: "kubernetes store not initialized",
+				Code:  "STORE_UNAVAILABLE",
+			})
+			return
+		}
+		snap, err := topology.SnapshotFromStore(cfg.store)
+		if err != nil {
+			cfg.logger.Error("failed to read snapshot for diagnostics", "error", err)
+			writeJSON(w, http.StatusInternalServerError, ErrorResponse{
+				Error: "failed to evaluate diagnostics",
+				Code:  "DIAGNOSTICS_ERROR",
+			})
+			return
+		}
+		issues := diagnostics.Evaluate(snap)
+		if cfg.metrics != nil {
+			cfg.metrics.ReplaceDiagnosticIssues(diagnostics.MetricCounts(issues))
+		}
+		q := r.URL.Query()
+		filtered := diagnostics.Filter(issues, diagnostics.FilterOptions{
+			Severity:  strings.TrimSpace(q.Get("severity")),
+			Namespace: strings.TrimSpace(q.Get("namespace")),
+			Kind:      strings.TrimSpace(q.Get("kind")),
+		})
+		writeJSON(w, http.StatusOK, DiagnosticsResponse{Issues: filtered})
+	}
+}
+
 func handleTopology(cfg *options) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if cfg.store == nil {
@@ -167,6 +228,8 @@ func handleTopology(cfg *options) http.HandlerFunc {
 			OnlyProblems: onlyProblems,
 			Search:       strings.TrimSpace(q.Get("search")),
 		})
+		issues := diagnostics.Evaluate(snap)
+		diagnostics.AttachToGraph(&graph, issues)
 		writeJSON(w, http.StatusOK, graph)
 	}
 }
@@ -205,9 +268,16 @@ func handleListResources(cfg *options) http.HandlerFunc {
 			return
 		}
 
+		var allIssues []diagnostics.Issue
+		if snap, snapErr := topology.SnapshotFromStore(cfg.store); snapErr == nil {
+			allIssues = diagnostics.Evaluate(snap)
+		}
+
 		items := make([]ResourceListItem, 0, len(objs))
 		for _, obj := range objs {
-			items = append(items, toResourceListItem(cfg.store, meta.kind, obj))
+			item := toResourceListItem(cfg.store, meta.kind, obj)
+			item.IssueCount = len(diagnostics.ForResource(allIssues, meta.kind, obj.GetNamespace(), obj.GetName()))
+			items = append(items, item)
 		}
 
 		writeJSON(w, http.StatusOK, ResourceListResponse{
@@ -257,10 +327,14 @@ func serveResourceDetail(cfg *options, w http.ResponseWriter, rawKind, namespace
 	}
 
 	relations := topology.Graph{Nodes: []topology.Node{}, Edges: []topology.Edge{}}
+	resDiagnostics := []diagnostics.Issue{}
 	if snap, err := topology.SnapshotFromStore(cfg.store); err == nil {
+		allIssues := diagnostics.Evaluate(snap)
+		resDiagnostics = diagnostics.ForResource(allIssues, meta.kind, obj.GetNamespace(), obj.GetName())
 		focusID := focusNodeIDForResource(meta.kind, obj.GetNamespace(), obj.GetName())
 		if focusID != "" {
 			relations = topology.Build(snap, topology.FilterOptions{FocusNodeID: focusID})
+			diagnostics.AttachToGraph(&relations, allIssues)
 		}
 	}
 
@@ -270,7 +344,7 @@ func serveResourceDetail(cfg *options, w http.ResponseWriter, rawKind, namespace
 		Name:        obj.GetName(),
 		Status:      deriveBasicHealthStatus(cfg.store, meta.kind, obj),
 		Raw:         obj.Object,
-		Diagnostics: []any{},
+		Diagnostics: resDiagnostics,
 		Relations:   relations,
 	})
 }

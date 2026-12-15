@@ -12,10 +12,12 @@ import (
 	"time"
 
 	"github.com/dakunevich/kugada/backend/internal/config"
+	"github.com/dakunevich/kugada/backend/internal/diagnostics"
 	"github.com/dakunevich/kugada/backend/internal/k8s"
 	"github.com/dakunevich/kugada/backend/internal/metrics"
 	"github.com/dakunevich/kugada/backend/internal/server"
 	"github.com/dakunevich/kugada/backend/internal/sse"
+	"github.com/dakunevich/kugada/backend/internal/topology"
 	"github.com/dakunevich/kugada/backend/web"
 )
 
@@ -74,12 +76,29 @@ func main() {
 		"endpointSlicesEnabled", discoveryInfo.EndpointSlicesEnabled,
 	)
 
-	store := k8s.NewStore(clients.Dynamic, discoveryInfo, k8s.StoreOptions{
+	var store *k8s.Store
+	syncDiagnosticMetrics := func() {
+		if store == nil || !store.Synced() {
+			return
+		}
+		if snap, err := topology.SnapshotFromStore(store); err == nil {
+			issues := diagnostics.Evaluate(snap)
+			collector.ReplaceDiagnosticIssues(diagnostics.MetricCounts(issues))
+		}
+	}
+
+	store = k8s.NewStore(clients.Dynamic, discoveryInfo, k8s.StoreOptions{
 		Logger: logger,
 		OnChange: func(ev k8s.ChangeEvent) {
 			broker.Publish(ev.Resource, ev.Action)
+			syncDiagnosticMetrics()
 		},
-		OnSync: collector.SetCacheSynced,
+		OnSync: func(synced bool) {
+			collector.SetCacheSynced(synced)
+			if synced {
+				syncDiagnosticMetrics()
+			}
+		},
 	})
 
 	spaFS, err := web.DistFS()

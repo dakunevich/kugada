@@ -32,7 +32,32 @@ describe("Kugada App Shell", () => {
             headers: { "Content-Type": "application/json" },
           });
         }
-        return new Response(JSON.stringify({ ready: true, cacheSynced: true }), {
+        if (url.endsWith("/discovery")) {
+          return new Response(
+            JSON.stringify({
+              gatewayApiInstalled: true,
+              bundleVersion: "v1.2.1",
+              channel: "experimental",
+              rbacScope: "cluster",
+              watchNamespaces: [],
+              resources: [],
+              endpointSlicesEnabled: true,
+              eventsReadable: true,
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          );
+        }
+        if (url.endsWith("/overview")) {
+          return new Response(
+            JSON.stringify({
+              kinds: [],
+              listeners: [],
+              issuesBySeverity: { error: 0, warning: 0, info: 0 },
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          );
+        }
+        return new Response(JSON.stringify({ issues: [] }), {
           status: 200,
           headers: { "Content-Type": "application/json" },
         });
@@ -40,11 +65,11 @@ describe("Kugada App Shell", () => {
     );
   });
 
-  it("renders Kugada brand and backend health status", async () => {
+  it("renders Kugada brand, version, and overview dashboard", async () => {
     renderApp();
     expect(screen.getByText("Kugada")).toBeInTheDocument();
-    expect(await screen.findByText("Online")).toBeInTheDocument();
-    expect(await screen.findByText("Cache Synced")).toBeInTheDocument();
+    expect(await screen.findByText("0.1.0-test")).toBeInTheDocument();
+    expect(await screen.findByText("v1.2.1")).toBeInTheDocument();
   });
 
   it("switches UI language between EN and RU", async () => {

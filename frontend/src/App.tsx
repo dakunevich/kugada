@@ -17,6 +17,7 @@ import { kugadaApi } from "@/api/client";
 import { useLiveStream } from "@/api/useLiveStream";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { OverviewPage } from "@/features/overview/OverviewPage";
 import { TopologyPage } from "@/features/topology/TopologyPage";
 import { useUIStore } from "@/store/uiStore";
 
@@ -29,63 +30,6 @@ const NAV_ITEMS = [
   { key: "nav.tcpRoutes", to: "/resources/tcproutes", icon: Network, enabled: false },
   { key: "nav.referenceGrants", to: "/resources/referencegrants", icon: ShieldCheck, enabled: false },
 ] as const;
-
-function OverviewPlaceholder() {
-  const { t } = useTranslation();
-
-  const healthQuery = useQuery({
-    queryKey: ["healthz"],
-    queryFn: kugadaApi.getHealthz,
-    retry: false,
-  });
-
-  const readyQuery = useQuery({
-    queryKey: ["readyz"],
-    queryFn: kugadaApi.getReadyz,
-    retry: false,
-  });
-
-  return (
-    <main className="p-6 max-w-4xl space-y-6">
-      <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-base font-semibold">{t("status.title")}</h2>
-          <Badge variant={healthQuery.isSuccess ? "healthy" : "warning"}>
-            {healthQuery.isSuccess ? t("status.online") : t("status.offline")}
-          </Badge>
-        </div>
-
-        <div className="grid sm:grid-cols-2 gap-4">
-          <div className="rounded-lg border border-[var(--border)] p-4">
-            <div className="text-xs text-[var(--muted)]">{t("status.healthz")}</div>
-            <div className="mt-1.5 flex items-center justify-between">
-              <span className="font-mono text-sm font-semibold">
-                {healthQuery.data?.status ?? "—"}
-              </span>
-              <span className="text-xs text-[var(--muted)]">
-                {t("status.version")}: {healthQuery.data?.version ?? "—"}
-              </span>
-            </div>
-          </div>
-
-          <div className="rounded-lg border border-[var(--border)] p-4">
-            <div className="text-xs text-[var(--muted)]">{t("status.readyz")}</div>
-            <div className="mt-1.5 flex items-center justify-between">
-              <span className="text-sm font-semibold">
-                {readyQuery.data?.ready ? t("status.ready") : t("status.syncing")}
-              </span>
-              <Badge variant={readyQuery.data?.ready ? "healthy" : "warning"}>
-                {readyQuery.data?.ready ? "200 OK" : "503"}
-              </Badge>
-            </div>
-          </div>
-        </div>
-
-        <p className="text-xs text-[var(--muted)]">{t("status.iterationBanner")}</p>
-      </div>
-    </main>
-  );
-}
 
 export function App() {
   const { t } = useTranslation();
@@ -189,7 +133,7 @@ export function App() {
 
         <Routes>
           <Route path="/" element={<Navigate to="/overview" replace />} />
-          <Route path="/overview" element={<OverviewPlaceholder />} />
+          <Route path="/overview" element={<OverviewPage />} />
           <Route path="/topology" element={<TopologyPage />} />
           <Route path="*" element={<Navigate to="/overview" replace />} />
         </Routes>

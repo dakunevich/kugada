@@ -245,6 +245,18 @@ func TestDiscoveryAndResourcesEndpoints(t *testing.T) {
 	if !strings.Contains(rec.Body.String(), `"web-route"`) {
 		t.Errorf("expected web-route in /api/v1/topology response, got: %s", rec.Body.String())
 	}
+
+	// 8. /api/v1/overview and /api/v1/diagnostics endpoints
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/overview", nil))
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"issuesBySeverity"`) {
+		t.Fatalf("GET /api/v1/overview = %d %s", rec.Code, rec.Body.String())
+	}
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/diagnostics", nil))
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"issues"`) {
+		t.Fatalf("GET /api/v1/diagnostics = %d %s", rec.Code, rec.Body.String())
+	}
 }
 
 func TestStreamEndpointUnderBasePath(t *testing.T) {

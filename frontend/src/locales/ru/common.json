@@ -73,6 +73,33 @@
       "externalHint": "Объект находится вне WATCH_NAMESPACES или недоступен по RBAC (403)."
     }
   },
+  "overview": {
+    "loading": "Загрузка обзора кластера...",
+    "error": "Не удалось загрузить обзор кластера",
+    "gatewayApiBundle": "Gateway API",
+    "channel": "Канал",
+    "rbacScope": "Область",
+    "scopeCluster": "Весь кластер",
+    "scopeNamespaced": "Namespaces",
+    "entrypointsTitle": "Gateway Listeners (Точки входа)",
+    "noListeners": "Слушатели Gateway пока не обнаружены.",
+    "attachedRoutes": "{{count}} маршрутов",
+    "healthTitle": "Состояние ресурсов",
+    "healthy": "Норма",
+    "warning": "Предупр.",
+    "errorLabel": "Ошибки",
+    "needsAttention": "Требует внимания (Needs Attention)",
+    "filterAll": "Все",
+    "filterError": "Ошибки",
+    "filterWarning": "Предупреждения",
+    "filterInfo": "Инфо",
+    "allClear": "Проблем конфигурации Gateway API не обнаружено.",
+    "controllerMessage": "Контроллер",
+    "copyYaml": "Скопировать YAML ReferenceGrant",
+    "copied": "Скопировано!",
+    "previewYaml": "YAML",
+    "openTopology": "На топологии"
+  },
   "diagnostics": {
     "GW_CLASS_MISSING": "GatewayClass {{gatewayClass}} не найден",
     "GW_NOT_ACCEPTED": "Gateway {{name}} не принят контроллером",

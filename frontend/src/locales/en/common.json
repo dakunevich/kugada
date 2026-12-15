@@ -73,6 +73,33 @@
       "externalHint": "Object lives outside WATCH_NAMESPACES or is restricted by RBAC (403)."
     }
   },
+  "overview": {
+    "loading": "Loading cluster overview...",
+    "error": "Failed to load cluster overview",
+    "gatewayApiBundle": "Gateway API",
+    "channel": "Channel",
+    "rbacScope": "Scope",
+    "scopeCluster": "Cluster-wide",
+    "scopeNamespaced": "Namespaced",
+    "entrypointsTitle": "Gateway Listeners (Entrypoints)",
+    "noListeners": "No Gateway listeners discovered yet.",
+    "attachedRoutes": "{{count}} routes",
+    "healthTitle": "Resource Health",
+    "healthy": "Healthy",
+    "warning": "Warning",
+    "errorLabel": "Error",
+    "needsAttention": "Needs Attention",
+    "filterAll": "All",
+    "filterError": "Errors",
+    "filterWarning": "Warnings",
+    "filterInfo": "Info",
+    "allClear": "No configuration issues detected across Gateway API resources.",
+    "controllerMessage": "Controller",
+    "copyYaml": "Copy ReferenceGrant YAML",
+    "copied": "Copied!",
+    "previewYaml": "YAML",
+    "openTopology": "Topology"
+  },
   "diagnostics": {
     "GW_CLASS_MISSING": "GatewayClass {{gatewayClass}} not found",
     "GW_NOT_ACCEPTED": "Gateway {{name}} is not accepted by controller",

@@ -3,6 +3,7 @@ package server
 import (
 	"time"
 
+	"github.com/dakunevich/kugada/backend/internal/diagnostics"
 	"github.com/dakunevich/kugada/backend/internal/topology"
 )
 
@@ -42,13 +43,18 @@ type ResourceListResponse struct {
 	Items []ResourceListItem `json:"items"`
 }
 
+// DiagnosticsResponse matches #/components/schemas/DiagnosticsResponse in api/openapi.yaml.
+type DiagnosticsResponse struct {
+	Issues []diagnostics.Issue `json:"issues"`
+}
+
 // ResourceDetailResponse matches #/components/schemas/ResourceDetailResponse in api/openapi.yaml.
 type ResourceDetailResponse struct {
-	Kind        string         `json:"kind"`
-	Namespace   string         `json:"namespace,omitempty"`
-	Name        string         `json:"name"`
-	Status      string         `json:"status"`
-	Raw         map[string]any `json:"raw"`
-	Diagnostics []any          `json:"diagnostics"`
-	Relations   topology.Graph `json:"relations"`
+	Kind        string              `json:"kind"`
+	Namespace   string              `json:"namespace,omitempty"`
+	Name        string              `json:"name"`
+	Status      string              `json:"status"`
+	Raw         map[string]any      `json:"raw"`
+	Diagnostics []diagnostics.Issue `json:"diagnostics"`
+	Relations   topology.Graph      `json:"relations"`
 }
