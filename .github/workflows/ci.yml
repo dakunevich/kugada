@@ -58,7 +58,13 @@ jobs:
       - name: Helm lint & helm-unittest
         run: |
           helm lint charts/kugada
-          helm plugin install https://github.com/helm-unittest/helm-unittest.git --version 0.8.2 || true
+          if ! helm plugin list | grep -q '^unittest'; then
+            if helm version --short | grep -q '^v4\.'; then
+              helm plugin install https://github.com/helm-unittest/helm-unittest.git --version v1.3.0 --verify=false
+            else
+              helm plugin install https://github.com/helm-unittest/helm-unittest.git --version v1.3.0
+            fi
+          fi
           helm unittest charts/kugada
 
   integration:
