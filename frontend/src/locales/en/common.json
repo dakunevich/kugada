@@ -16,7 +16,10 @@
   "header": {
     "themeLight": "Light",
     "themeDark": "Dark",
-    "language": "Language"
+    "language": "Language",
+    "sseConnected": "Live SSE",
+    "sseReconnecting": "Reconnecting...",
+    "sseDisconnected": "Offline"
   },
   "status": {
     "title": "Backend Connectivity",
@@ -27,7 +30,48 @@
     "syncing": "Syncing...",
     "offline": "Unreachable",
     "version": "Version",
-    "iterationBanner": "Iteration 0 scaffold is running. Connect a Kubernetes cluster and continue to Iteration 1 for live Informer cache & SSE."
+    "iterationBanner": "Live Informer cache, SSE stream, and interactive Topology are ready. Open the Topology tab to inspect Gateway API routing."
+  },
+  "topology": {
+    "title": "Routing Topology",
+    "allNamespaces": "All namespaces",
+    "allGateways": "All gateways",
+    "allRouteKinds": "All routes",
+    "searchPlaceholder": "Search name, hostname, path, service...",
+    "onlyProblems": "Only problems",
+    "resetFilters": "Reset",
+    "loading": "Loading topology...",
+    "error": "Failed to load topology",
+    "empty": "No matching Gateway API resources found.",
+    "smartFocusBanner": "Large cluster detected ({{totalRoutes}} routes). Focused on {{scope}} for readability.",
+    "smartFocusProblems": "problematic branches",
+    "showFullCluster": "Show full cluster ({{totalRoutes}} routes)",
+    "missingBadge": "Missing",
+    "externalNoRbacBadge": "External / No RBAC",
+    "readyEndpoints": "{{ready}}/{{total}} Ready",
+    "noReadyEndpoints": "0/{{total}} Ready",
+    "grantGranted": "Grant OK",
+    "grantMissing": "No Grant",
+    "stats": "{{nodes}} nodes • {{edges}} edges • {{problems}} issues",
+    "drawer": {
+      "title": "Node Inspector",
+      "close": "Close",
+      "namespace": "Namespace",
+      "status": "Status",
+      "addresses": "Addresses",
+      "controller": "Controller",
+      "protocolPort": "Protocol / Port",
+      "hostnames": "Hostnames",
+      "attachedRoutes": "Attached Routes",
+      "endpoints": "Endpoints",
+      "extensionRefs": "ExtensionRef Filters",
+      "conditions": "Conditions",
+      "upstream": "Upstream",
+      "downstream": "Downstream",
+      "none": "None",
+      "missingHint": "Referenced object does not exist in watched namespaces.",
+      "externalHint": "Object lives outside WATCH_NAMESPACES or is restricted by RBAC (403)."
+    }
   },
   "diagnostics": {
     "GW_CLASS_MISSING": "GatewayClass {{gatewayClass}} not found",

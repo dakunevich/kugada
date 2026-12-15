@@ -16,7 +16,10 @@
   "header": {
     "themeLight": "Светлая",
     "themeDark": "Тёмная",
-    "language": "Язык"
+    "language": "Язык",
+    "sseConnected": "SSE активен",
+    "sseReconnecting": "Переподключение...",
+    "sseDisconnected": "Офлайн"
   },
   "status": {
     "title": "Состояние Backend",
@@ -27,7 +30,48 @@
     "syncing": "Синхронизация...",
     "offline": "Недоступен",
     "version": "Версия",
-    "iterationBanner": "Каркас Итерации 0 запущен. Подключите Kubernetes-кластер и переходите к Итерации 1 для живого Informer-кэша и SSE."
+    "iterationBanner": "Informer-кэш, SSE-стрим и интерактивная топология готовы. Откройте вкладку «Топология» для просмотра маршрутизации Gateway API."
+  },
+  "topology": {
+    "title": "Топология маршрутизации",
+    "allNamespaces": "Все namespaces",
+    "allGateways": "Все Gateways",
+    "allRouteKinds": "Все маршруты",
+    "searchPlaceholder": "Поиск по имени, hostname, пути, сервису...",
+    "onlyProblems": "Только проблемы",
+    "resetFilters": "Сбросить",
+    "loading": "Загрузка топологии...",
+    "error": "Не удалось загрузить топологию",
+    "empty": "Ресурсы Gateway API по заданным фильтрам не найдены.",
+    "smartFocusBanner": "Обнаружен большой кластер ({{totalRoutes}} маршрутов). Для удобства показан фокус: {{scope}}.",
+    "smartFocusProblems": "проблемные ветки",
+    "showFullCluster": "Показать весь кластер ({{totalRoutes}} маршрутов)",
+    "missingBadge": "Не найден",
+    "externalNoRbacBadge": "Внешний / Нет RBAC",
+    "readyEndpoints": "{{ready}}/{{total}} Ready",
+    "noReadyEndpoints": "0/{{total}} Ready",
+    "grantGranted": "Grant ✓",
+    "grantMissing": "Нет Grant",
+    "stats": "{{nodes}} узлов • {{edges}} связей • {{problems}} проблем",
+    "drawer": {
+      "title": "Инспектор узла",
+      "close": "Закрыть",
+      "namespace": "Namespace",
+      "status": "Статус",
+      "addresses": "Адреса",
+      "controller": "Контроллер",
+      "protocolPort": "Протокол / Порт",
+      "hostnames": "Hostnames",
+      "attachedRoutes": "Привязано маршрутов",
+      "endpoints": "Эндпоинты",
+      "extensionRefs": "Фильтры ExtensionRef",
+      "conditions": "Условия (Conditions)",
+      "upstream": "Входящие (Upstream)",
+      "downstream": "Исходящие (Downstream)",
+      "none": "Нет",
+      "missingHint": "Объект, на который есть ссылка, отсутствует в отслеживаемых namespaces.",
+      "externalHint": "Объект находится вне WATCH_NAMESPACES или недоступен по RBAC (403)."
+    }
   },
   "diagnostics": {
     "GW_CLASS_MISSING": "GatewayClass {{gatewayClass}} не найден",

@@ -7,12 +7,14 @@ import (
 	"log/slog"
 	"net/http"
 	"path"
+	"strconv"
 	"strings"
 	"time"
 
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 
 	"github.com/dakunevich/kugada/backend/internal/config"
+	"github.com/dakunevich/kugada/backend/internal/topology"
 )
 
 var allowedResourceKinds = map[string]struct {
@@ -60,6 +62,7 @@ func NewHandler(opts ...Option) http.Handler {
 	mux.HandleFunc("GET /api/v1/healthz", handleHealthz(cfg))
 	mux.HandleFunc("GET /api/v1/readyz", handleReadyz(cfg))
 	mux.HandleFunc("GET /api/v1/discovery", handleDiscovery(cfg))
+	mux.HandleFunc("GET /api/v1/topology", handleTopology(cfg))
 	mux.HandleFunc("GET /api/v1/resources/{kind}", handleListResources(cfg))
 	mux.HandleFunc("GET /api/v1/resources/{kind}/{name}", handleGetClusterResource(cfg))
 	mux.HandleFunc("GET /api/v1/resources/{kind}/{namespace}/{name}", handleGetNamespacedResource(cfg))
@@ -133,6 +136,38 @@ func handleDiscovery(cfg *options) http.HandlerFunc {
 			return
 		}
 		writeJSON(w, http.StatusOK, cfg.store.Discovery())
+	}
+}
+
+func handleTopology(cfg *options) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if cfg.store == nil {
+			writeJSON(w, http.StatusServiceUnavailable, ErrorResponse{
+				Error: "kubernetes store not initialized",
+				Code:  "STORE_UNAVAILABLE",
+			})
+			return
+		}
+		snap, err := topology.SnapshotFromStore(cfg.store)
+		if err != nil {
+			cfg.logger.Error("failed to read store snapshot for topology", "error", err)
+			writeJSON(w, http.StatusInternalServerError, ErrorResponse{
+				Error: "failed to build topology",
+				Code:  "TOPOLOGY_ERROR",
+			})
+			return
+		}
+
+		q := r.URL.Query()
+		onlyProblems, _ := strconv.ParseBool(q.Get("onlyProblems"))
+		graph := topology.Build(snap, topology.FilterOptions{
+			Namespace:    strings.TrimSpace(q.Get("namespace")),
+			GatewayClass: strings.TrimSpace(q.Get("gatewayClass")),
+			Gateway:      strings.TrimSpace(q.Get("gateway")),
+			OnlyProblems: onlyProblems,
+			Search:       strings.TrimSpace(q.Get("search")),
+		})
+		writeJSON(w, http.StatusOK, graph)
 	}
 }
 
@@ -221,6 +256,14 @@ func serveResourceDetail(cfg *options, w http.ResponseWriter, rawKind, namespace
 		return
 	}
 
+	relations := topology.Graph{Nodes: []topology.Node{}, Edges: []topology.Edge{}}
+	if snap, err := topology.SnapshotFromStore(cfg.store); err == nil {
+		focusID := focusNodeIDForResource(meta.kind, obj.GetNamespace(), obj.GetName())
+		if focusID != "" {
+			relations = topology.Build(snap, topology.FilterOptions{FocusNodeID: focusID})
+		}
+	}
+
 	writeJSON(w, http.StatusOK, ResourceDetailResponse{
 		Kind:        meta.kind,
 		Namespace:   obj.GetNamespace(),
@@ -228,11 +271,23 @@ func serveResourceDetail(cfg *options, w http.ResponseWriter, rawKind, namespace
 		Status:      deriveBasicHealthStatus(cfg.store, meta.kind, obj),
 		Raw:         obj.Object,
 		Diagnostics: []any{},
-		Relations: TopologyResponse{
-			Nodes: []any{},
-			Edges: []any{},
-		},
+		Relations:   relations,
 	})
+}
+
+func focusNodeIDForResource(kind, namespace, name string) string {
+	switch kind {
+	case "GatewayClass":
+		return topology.GatewayClassID(name)
+	case "Gateway":
+		return topology.GatewayID(namespace, name)
+	case "HTTPRoute", "GRPCRoute", "TLSRoute", "TCPRoute":
+		return topology.RouteID(kind, namespace, name)
+	case "Service":
+		return topology.ServiceID(namespace, name)
+	default:
+		return ""
+	}
 }
 
 func handleStream(cfg *options) http.HandlerFunc {

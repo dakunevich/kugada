@@ -235,6 +235,16 @@ func TestDiscoveryAndResourcesEndpoints(t *testing.T) {
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("GET missing route status = %d, want 404", rec.Code)
 	}
+
+	// 7. /api/v1/topology endpoint
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/topology?search=web-route", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET /api/v1/topology status = %d, want 200", rec.Code)
+	}
+	if !strings.Contains(rec.Body.String(), `"web-route"`) {
+		t.Errorf("expected web-route in /api/v1/topology response, got: %s", rec.Body.String())
+	}
 }
 
 func TestStreamEndpointUnderBasePath(t *testing.T) {

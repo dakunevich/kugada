@@ -1,6 +1,10 @@
 package server
 
-import "time"
+import (
+	"time"
+
+	"github.com/dakunevich/kugada/backend/internal/topology"
+)
 
 // HealthResponse matches #/components/schemas/HealthResponse in api/openapi.yaml.
 type HealthResponse struct {
@@ -38,28 +42,13 @@ type ResourceListResponse struct {
 	Items []ResourceListItem `json:"items"`
 }
 
-// TopologyStats matches TopologyResponse.stats in api/openapi.yaml.
-type TopologyStats struct {
-	TotalRoutes  int `json:"totalRoutes"`
-	TotalNodes   int `json:"totalNodes"`
-	TotalEdges   int `json:"totalEdges"`
-	ProblemNodes int `json:"problemNodes"`
-}
-
-// TopologyResponse matches #/components/schemas/TopologyResponse in api/openapi.yaml.
-type TopologyResponse struct {
-	Nodes []any         `json:"nodes"`
-	Edges []any         `json:"edges"`
-	Stats TopologyStats `json:"stats"`
-}
-
 // ResourceDetailResponse matches #/components/schemas/ResourceDetailResponse in api/openapi.yaml.
 type ResourceDetailResponse struct {
-	Kind        string           `json:"kind"`
-	Namespace   string           `json:"namespace,omitempty"`
-	Name        string           `json:"name"`
-	Status      string           `json:"status"`
-	Raw         map[string]any   `json:"raw"`
-	Diagnostics []any            `json:"diagnostics"`
-	Relations   TopologyResponse `json:"relations"`
+	Kind        string         `json:"kind"`
+	Namespace   string         `json:"namespace,omitempty"`
+	Name        string         `json:"name"`
+	Status      string         `json:"status"`
+	Raw         map[string]any `json:"raw"`
+	Diagnostics []any          `json:"diagnostics"`
+	Relations   topology.Graph `json:"relations"`
 }
