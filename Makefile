@@ -32,8 +32,9 @@ test-backend: ## Run Go unit tests with race detector
 test-frontend: ## Run TypeScript typecheck and Vitest component tests
 	cd frontend && npm run typecheck && npm run test
 
-test-integration: ## Run Go envtest integration tests (Iteration 1+)
-	cd backend && go test -race -tags=integration -v ./...
+test-integration: ## Run Go envtest integration tests against real local kube-apiserver + etcd
+	@ASSETS=$${KUBEBUILDER_ASSETS:-$$(go run sigs.k8s.io/controller-runtime/tools/setup-envtest@release-0.20 use 1.32.x -p path)}; \
+	cd backend && KUBEBUILDER_ASSETS="$$ASSETS" go test -race -tags=integration -v ./internal/k8s/...
 
 test-e2e: ## Run Playwright E2E tests
 	cd e2e && npm test

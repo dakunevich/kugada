@@ -5,8 +5,21 @@ import (
 	"log/slog"
 	"net/http"
 
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+
+	"github.com/dakunevich/kugada/backend/internal/k8s"
 	"github.com/dakunevich/kugada/backend/internal/metrics"
+	"github.com/dakunevich/kugada/backend/internal/sse"
 )
+
+// ResourceStore is the read-only interface consumed by HTTP handlers.
+type ResourceStore interface {
+	Synced() bool
+	Discovery() k8s.DiscoveryInfo
+	List(plural, namespace string) ([]*unstructured.Unstructured, error)
+	Get(plural, namespace, name string) (*unstructured.Unstructured, bool)
+	EndpointCounts(namespace, serviceName string) (k8s.EndpointCounts, bool)
+}
 
 // ReadinessFunc reports whether backend Informer caches are synced and ready.
 type ReadinessFunc func() (ready bool, reason string)
@@ -26,6 +39,8 @@ type options struct {
 	basePath       string
 	logger         *slog.Logger
 	metrics        *metrics.Collector
+	store          ResourceStore
+	sseBroker      *sse.Broker
 	readinessCheck ReadinessFunc
 	spaFS          fs.FS
 	middlewares    []Middleware
@@ -61,6 +76,20 @@ func WithLogger(logger *slog.Logger) Option {
 func WithMetrics(c *metrics.Collector) Option {
 	return func(o *options) {
 		o.metrics = c
+	}
+}
+
+// WithStore attaches the read-only Kubernetes Informer store.
+func WithStore(store ResourceStore) Option {
+	return func(o *options) {
+		o.store = store
+	}
+}
+
+// WithSSEBroker attaches the real-time SSE broker for /api/v1/stream.
+func WithSSEBroker(broker *sse.Broker) Option {
+	return func(o *options) {
+		o.sseBroker = broker
 	}
 }
 

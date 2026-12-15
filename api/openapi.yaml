@@ -147,6 +147,35 @@ paths:
               schema:
                 $ref: "#/components/schemas/ResourceListResponse"
 
+  /resources/{kind}/{name}:
+    get:
+      operationId: getClusterResource
+      summary: Detailed view for cluster-scoped resources (gatewayclasses, namespaces)
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/ResourceKindParam"
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Resource detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResourceDetailResponse"
+        "404":
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /resources/{kind}/{namespace}/{name}:
     get:
       operationId: getNamespacedResource
