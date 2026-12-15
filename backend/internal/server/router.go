@@ -15,6 +15,7 @@ import (
 
 	"github.com/dakunevich/kugada/backend/internal/config"
 	"github.com/dakunevich/kugada/backend/internal/diagnostics"
+	"github.com/dakunevich/kugada/backend/internal/k8s"
 	"github.com/dakunevich/kugada/backend/internal/topology"
 )
 
@@ -67,7 +68,9 @@ func NewHandler(opts ...Option) http.Handler {
 	mux.HandleFunc("GET /api/v1/diagnostics", handleDiagnostics(cfg))
 	mux.HandleFunc("GET /api/v1/topology", handleTopology(cfg))
 	mux.HandleFunc("GET /api/v1/resources/{kind}", handleListResources(cfg))
+	mux.HandleFunc("GET /api/v1/resources/{kind}/{name}/events", handleGetClusterResourceEvents(cfg))
 	mux.HandleFunc("GET /api/v1/resources/{kind}/{name}", handleGetClusterResource(cfg))
+	mux.HandleFunc("GET /api/v1/resources/{kind}/{namespace}/{name}/events", handleGetNamespacedResourceEvents(cfg))
 	mux.HandleFunc("GET /api/v1/resources/{kind}/{namespace}/{name}", handleGetNamespacedResource(cfg))
 	mux.HandleFunc("GET /api/v1/stream", handleStream(cfg))
 
@@ -299,6 +302,65 @@ func handleGetNamespacedResource(cfg *options) http.HandlerFunc {
 	}
 }
 
+func handleGetClusterResourceEvents(cfg *options) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		serveResourceEvents(cfg, w, r, r.PathValue("kind"), "", r.PathValue("name"))
+	}
+}
+
+func handleGetNamespacedResourceEvents(cfg *options) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		serveResourceEvents(cfg, w, r, r.PathValue("kind"), r.PathValue("namespace"), r.PathValue("name"))
+	}
+}
+
+func serveResourceEvents(cfg *options, w http.ResponseWriter, r *http.Request, rawKind, namespace, name string) {
+	if cfg.store == nil {
+		writeJSON(w, http.StatusServiceUnavailable, ErrorResponse{
+			Error: "kubernetes store not initialized",
+			Code:  "STORE_UNAVAILABLE",
+		})
+		return
+	}
+	plural := strings.ToLower(rawKind)
+	if _, ok := allowedResourceKinds[plural]; !ok {
+		writeJSON(w, http.StatusBadRequest, ErrorResponse{
+			Error: "unsupported resource kind: " + plural,
+			Code:  "UNSUPPORTED_KIND",
+		})
+		return
+	}
+	obj, found := cfg.store.Get(plural, namespace, name)
+	if !found {
+		writeJSON(w, http.StatusNotFound, ErrorResponse{
+			Error: "resource not found",
+			Code:  "NOT_FOUND",
+		})
+		return
+	}
+
+	if cfg.eventReader == nil || !cfg.store.Discovery().EventsReadable {
+		writeJSON(w, http.StatusOK, k8s.EventsResult{
+			Readable: false,
+			Reason:   "RBAC forbidden: insufficient permissions to list Events",
+			Items:    []k8s.EventItem{},
+		})
+		return
+	}
+
+	res, err := cfg.eventReader.ListForUID(r.Context(), obj.GetNamespace(), string(obj.GetUID()))
+	if err != nil {
+		cfg.logger.Warn("failed to fetch events for resource", "kind", plural, "name", name, "error", err)
+		writeJSON(w, http.StatusOK, k8s.EventsResult{
+			Readable: false,
+			Reason:   err.Error(),
+			Items:    []k8s.EventItem{},
+		})
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
+}
+
 func serveResourceDetail(cfg *options, w http.ResponseWriter, rawKind, namespace, name string) {
 	if cfg.store == nil {
 		writeJSON(w, http.StatusServiceUnavailable, ErrorResponse{
@@ -408,8 +470,65 @@ func toResourceListItem(store ResourceStore, kind string, obj *unstructured.Unst
 		if hostnames, ok, _ := unstructured.NestedStringSlice(obj.Object, "spec", "hostnames"); ok && len(hostnames) > 0 {
 			summary["hostnames"] = hostnames
 		}
+		if parentRefs, ok, _ := unstructured.NestedSlice(obj.Object, "spec", "parentRefs"); ok && len(parentRefs) > 0 {
+			parents := make([]string, 0, len(parentRefs))
+			for _, rawPR := range parentRefs {
+				if pr, ok := rawPR.(map[string]any); ok {
+					pName, _ := pr["name"].(string)
+					pNS, _ := pr["namespace"].(string)
+					sec, _ := pr["sectionName"].(string)
+					if pNS == "" {
+						pNS = obj.GetNamespace()
+					}
+					label := pNS + "/" + pName
+					if sec != "" {
+						label += ":" + sec
+					}
+					parents = append(parents, label)
+				}
+			}
+			summary["parentRefs"] = parents
+		}
 		if rules, ok, _ := unstructured.NestedSlice(obj.Object, "spec", "rules"); ok {
 			summary["ruleCount"] = len(rules)
+			seenBackends := map[string]struct{}{}
+			backends := make([]string, 0)
+			for _, rawR := range rules {
+				rm, ok := rawR.(map[string]any)
+				if !ok {
+					continue
+				}
+				brs, _ := rm["backendRefs"].([]any)
+				for _, rawBR := range brs {
+					br, ok := rawBR.(map[string]any)
+					if !ok {
+						continue
+					}
+					bName, _ := br["name"].(string)
+					bNS, _ := br["namespace"].(string)
+					if bName == "" {
+						continue
+					}
+					if bNS == "" {
+						bNS = obj.GetNamespace()
+					}
+					label := bNS + "/" + bName
+					if _, dup := seenBackends[label]; !dup {
+						seenBackends[label] = struct{}{}
+						backends = append(backends, label)
+					}
+				}
+			}
+			if len(backends) > 0 {
+				summary["backends"] = backends
+			}
+		}
+	case "ReferenceGrant":
+		if froms, ok, _ := unstructured.NestedSlice(obj.Object, "spec", "from"); ok {
+			summary["fromCount"] = len(froms)
+		}
+		if tos, ok, _ := unstructured.NestedSlice(obj.Object, "spec", "to"); ok {
+			summary["toCount"] = len(tos)
 		}
 	case "Service":
 		if st, ok, _ := unstructured.NestedString(obj.Object, "spec", "type"); ok {

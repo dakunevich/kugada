@@ -210,6 +210,29 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /resources/{kind}/{name}/events:
+    get:
+      operationId: getClusterResourceEvents
+      summary: Kubernetes Events for a cluster-scoped resource (degrades gracefully on RBAC 403)
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/ResourceKindParam"
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Resource events
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventsResponse"
+
   /resources/{kind}/{namespace}/{name}/events:
     get:
       operationId: getResourceEvents

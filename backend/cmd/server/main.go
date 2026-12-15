@@ -113,6 +113,7 @@ func main() {
 		server.WithLogger(logger),
 		server.WithMetrics(collector),
 		server.WithStore(store),
+		server.WithEventReader(k8s.NewEventClient(clients.Typed)),
 		server.WithSSEBroker(broker),
 		server.WithSPAFS(spaFS),
 	)

@@ -1,9 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import {
   Activity,
+  Cpu,
   GitBranch,
   Globe,
   Languages,
+  Layers,
   Lock,
   Moon,
   Network,
@@ -18,17 +20,19 @@ import { useLiveStream } from "@/api/useLiveStream";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { OverviewPage } from "@/features/overview/OverviewPage";
+import { ResourceDetailPage } from "@/features/resources/ResourceDetailPage";
+import { ResourceListPage } from "@/features/resources/ResourceListPage";
 import { TopologyPage } from "@/features/topology/TopologyPage";
 import { useUIStore } from "@/store/uiStore";
 
-const NAV_ITEMS = [
-  { key: "nav.overview", to: "/overview", icon: Activity, enabled: true },
-  { key: "nav.topology", to: "/topology", icon: GitBranch, enabled: true },
-  { key: "nav.httpRoutes", to: "/resources/httproutes", icon: Globe, enabled: false },
-  { key: "nav.grpcRoutes", to: "/resources/grpcroutes", icon: Radio, enabled: false },
-  { key: "nav.tlsRoutes", to: "/resources/tlsroutes", icon: Lock, enabled: false },
-  { key: "nav.tcpRoutes", to: "/resources/tcproutes", icon: Network, enabled: false },
-  { key: "nav.referenceGrants", to: "/resources/referencegrants", icon: ShieldCheck, enabled: false },
+const RESOURCE_NAV_ITEMS = [
+  { key: "nav.gatewayClasses", plural: "gatewayclasses", icon: Cpu },
+  { key: "nav.gateways", plural: "gateways", icon: Layers },
+  { key: "nav.httpRoutes", plural: "httproutes", icon: Globe },
+  { key: "nav.grpcRoutes", plural: "grpcroutes", icon: Radio },
+  { key: "nav.tlsRoutes", plural: "tlsroutes", icon: Lock },
+  { key: "nav.tcpRoutes", plural: "tcproutes", icon: Network },
+  { key: "nav.referenceGrants", plural: "referencegrants", icon: ShieldCheck },
 ] as const;
 
 export function App() {
@@ -43,9 +47,36 @@ export function App() {
     retry: false,
   });
 
-  const pageTitle = location.pathname.startsWith("/topology")
-    ? t("nav.topology")
-    : t("nav.overview");
+  const discoveryQuery = useQuery({
+    queryKey: ["discovery"],
+    queryFn: kugadaApi.getDiscovery,
+    retry: false,
+  });
+
+  // Dynamically hide resource types whose CRD is not installed in the cluster.
+  const visibleResourceNav = RESOURCE_NAV_ITEMS.filter((item) => {
+    const discovered = discoveryQuery.data?.resources;
+    if (!discovered || discovered.length === 0) return true;
+    const match = discovered.find((r) => r.plural === item.plural);
+    return match ? match.available : true;
+  });
+
+  const pageTitle = (() => {
+    if (location.pathname.startsWith("/topology")) return t("nav.topology");
+    for (const item of RESOURCE_NAV_ITEMS) {
+      if (location.pathname.startsWith(`/resources/${item.plural}`)) {
+        return t(item.key);
+      }
+    }
+    return t("nav.overview");
+  })();
+
+  const navLinkClass = ({ isActive }: { isActive: boolean }) =>
+    `flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+      isActive
+        ? "bg-blue-500/10 text-blue-600 dark:text-sky-400"
+        : "text-[var(--muted)] hover:text-[var(--text)] hover:bg-slate-100 dark:hover:bg-slate-800/60"
+    }`;
 
   return (
     <div className="h-screen flex bg-[var(--bg)] text-[var(--text)] overflow-hidden">
@@ -58,33 +89,24 @@ export function App() {
           </div>
         </div>
 
-        <nav className="mt-4 flex flex-col gap-1 flex-1">
-          {NAV_ITEMS.map(({ key, to, icon: Icon, enabled }) =>
-            enabled ? (
-              <NavLink
-                key={key}
-                to={to}
-                className={({ isActive }) =>
-                  `flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                    isActive
-                      ? "bg-blue-500/10 text-blue-600 dark:text-sky-400"
-                      : "text-[var(--muted)] hover:text-[var(--text)] hover:bg-slate-100 dark:hover:bg-slate-800/60"
-                  }`
-                }
-              >
-                <Icon className="w-4 h-4 shrink-0" />
-                <span>{t(key)}</span>
-              </NavLink>
-            ) : (
-              <span
-                key={key}
-                className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-[var(--muted)]/50 cursor-not-allowed"
-              >
-                <Icon className="w-4 h-4 shrink-0" />
-                <span>{t(key)}</span>
-              </span>
-            ),
-          )}
+        <nav data-testid="sidebar-nav" className="mt-4 flex flex-col gap-1 flex-1 overflow-y-auto">
+          <NavLink to="/overview" className={navLinkClass}>
+            <Activity className="w-4 h-4 shrink-0" />
+            <span>{t("nav.overview")}</span>
+          </NavLink>
+          <NavLink to="/topology" className={navLinkClass}>
+            <GitBranch className="w-4 h-4 shrink-0" />
+            <span>{t("nav.topology")}</span>
+          </NavLink>
+
+          <div className="my-2 border-t border-[var(--border)]" />
+
+          {visibleResourceNav.map(({ key, plural, icon: Icon }) => (
+            <NavLink key={plural} to={`/resources/${plural}`} className={navLinkClass}>
+              <Icon className="w-4 h-4 shrink-0" />
+              <span>{t(key)}</span>
+            </NavLink>
+          ))}
         </nav>
 
         <div className="pt-3 border-t border-[var(--border)] flex items-center justify-between">
@@ -135,6 +157,9 @@ export function App() {
           <Route path="/" element={<Navigate to="/overview" replace />} />
           <Route path="/overview" element={<OverviewPage />} />
           <Route path="/topology" element={<TopologyPage />} />
+          <Route path="/resources/:kind" element={<ResourceListPage />} />
+          <Route path="/resources/:kind/:name" element={<ResourceDetailPage />} />
+          <Route path="/resources/:kind/:namespace/:name" element={<ResourceDetailPage />} />
           <Route path="*" element={<Navigate to="/overview" replace />} />
         </Routes>
       </div>

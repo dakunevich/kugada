@@ -1,5 +1,6 @@
-import { ArrowRight, X } from "lucide-react";
+import { ArrowRight, ExternalLink, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 import type { TopologyEdge, TopologyNode } from "@/api/client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -17,6 +18,24 @@ function statusVariant(status: TopologyNode["status"]) {
   if (status === "warning") return "warning" as const;
   if (status === "error") return "error" as const;
   return "neutral" as const;
+}
+
+function detailPathForNode(node: TopologyNode): string | null {
+  if (node.missing || node.externalNoRbac) return null;
+  const pluralMap: Partial<Record<TopologyNode["kind"], string>> = {
+    GatewayClass: "gatewayclasses",
+    Gateway: "gateways",
+    HTTPRoute: "httproutes",
+    GRPCRoute: "grpcroutes",
+    TLSRoute: "tlsroutes",
+    TCPRoute: "tcproutes",
+  };
+  const plural = pluralMap[node.kind];
+  if (!plural) return null;
+  if (node.namespace) {
+    return `/resources/${plural}/${encodeURIComponent(node.namespace)}/${encodeURIComponent(node.name)}`;
+  }
+  return `/resources/${plural}/${encodeURIComponent(node.name)}`;
 }
 
 export function NodeInspectorDrawer({
@@ -40,6 +59,7 @@ export function NodeInspectorDrawer({
     .filter((x) => Boolean(x.peer));
 
   const s = node.summary ?? {};
+  const detailPath = detailPathForNode(node);
 
   return (
     <aside
@@ -61,6 +81,15 @@ export function NodeInspectorDrawer({
       </div>
 
       <div className="p-4 space-y-4 overflow-y-auto text-xs flex-1">
+        {detailPath && (
+          <Link
+            to={detailPath}
+            className="w-full inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-md bg-blue-600 text-white text-xs font-medium hover:bg-blue-700"
+          >
+            <span>{t("resources.openDetails")}</span>
+            <ExternalLink className="w-3.5 h-3.5" />
+          </Link>
+        )}
         <div className="flex items-center justify-between">
           <span className="text-[var(--muted)]">{t("topology.drawer.status")}</span>
           <Badge variant={statusVariant(node.status)}>{node.status}</Badge>

@@ -12,6 +12,11 @@ export type DiagnosticIssue = components["schemas"]["DiagnosticIssue"];
 export type TopologyResponse = components["schemas"]["TopologyResponse"];
 export type TopologyNode = components["schemas"]["TopologyNode"];
 export type TopologyEdge = components["schemas"]["TopologyEdge"];
+export type ResourceListResponse = components["schemas"]["ResourceListResponse"];
+export type ResourceListItem = components["schemas"]["ResourceListItem"];
+export type ResourceDetailResponse = components["schemas"]["ResourceDetailResponse"];
+export type EventsResponse = components["schemas"]["EventsResponse"];
+export type K8sEventItem = components["schemas"]["K8sEventItem"];
 
 export interface TopologyQueryParams {
   namespace?: string;
@@ -59,5 +64,21 @@ export const kugadaApi = {
     if (params?.search) qs.set("search", params.search);
     const suffix = qs.toString() ? `?${qs.toString()}` : "";
     return fetchJson<TopologyResponse>(`/topology${suffix}`);
+  },
+  listResources: (kind: string, namespace?: string) => {
+    const suffix = namespace ? `?namespace=${encodeURIComponent(namespace)}` : "";
+    return fetchJson<ResourceListResponse>(`/resources/${encodeURIComponent(kind)}${suffix}`);
+  },
+  getResourceDetail: (kind: string, name: string, namespace?: string) => {
+    const path = namespace
+      ? `/resources/${encodeURIComponent(kind)}/${encodeURIComponent(namespace)}/${encodeURIComponent(name)}`
+      : `/resources/${encodeURIComponent(kind)}/${encodeURIComponent(name)}`;
+    return fetchJson<ResourceDetailResponse>(path);
+  },
+  getResourceEvents: (kind: string, name: string, namespace?: string) => {
+    const path = namespace
+      ? `/resources/${encodeURIComponent(kind)}/${encodeURIComponent(namespace)}/${encodeURIComponent(name)}/events`
+      : `/resources/${encodeURIComponent(kind)}/${encodeURIComponent(name)}/events`;
+    return fetchJson<EventsResponse>(path);
   },
 };

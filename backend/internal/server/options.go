@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"io/fs"
 	"log/slog"
 	"net/http"
@@ -11,6 +12,11 @@ import (
 	"github.com/dakunevich/kugada/backend/internal/metrics"
 	"github.com/dakunevich/kugada/backend/internal/sse"
 )
+
+// EventReader fetches Kubernetes Events for an object UID (degrading cleanly on 403).
+type EventReader interface {
+	ListForUID(ctx context.Context, namespace, uid string) (k8s.EventsResult, error)
+}
 
 // ResourceStore is the read-only interface consumed by HTTP handlers.
 type ResourceStore interface {
@@ -40,6 +46,7 @@ type options struct {
 	logger         *slog.Logger
 	metrics        *metrics.Collector
 	store          ResourceStore
+	eventReader    EventReader
 	sseBroker      *sse.Broker
 	readinessCheck ReadinessFunc
 	spaFS          fs.FS
@@ -83,6 +90,13 @@ func WithMetrics(c *metrics.Collector) Option {
 func WithStore(store ResourceStore) Option {
 	return func(o *options) {
 		o.store = store
+	}
+}
+
+// WithEventReader attaches the Kubernetes Events reader.
+func WithEventReader(reader EventReader) Option {
+	return func(o *options) {
+		o.eventReader = reader
 	}
 }
 
