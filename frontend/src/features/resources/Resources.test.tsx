@@ -117,7 +117,7 @@ const mswServer = setupServer(
 );
 
 describe("Iteration 4: Dynamic Sidebar, ResourceList, Detail, YAML Viewer, and Events", () => {
-  beforeAll(() => mswServer.listen({ onUnhandledRequest: "error" }));
+  beforeAll(() => mswServer.listen({ onUnhandledFrame: "error" }));
   afterEach(() => mswServer.resetHandlers());
   afterAll(() => mswServer.close());
 

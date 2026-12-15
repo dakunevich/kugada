@@ -136,7 +136,7 @@ function renderTopology(initialUrl = "/topology") {
 }
 
 describe("TopologyPage (MSW + RTL)", () => {
-  beforeAll(() => mswServer.listen({ onUnhandledRequest: "error" }));
+  beforeAll(() => mswServer.listen({ onUnhandledFrame: "error" }));
   afterEach(() => mswServer.resetHandlers());
   afterAll(() => mswServer.close());
 

@@ -36,6 +36,10 @@ updates:
           - "vite"
           - "@vitejs/*"
           - "@tailwindcss/*"
+      i18n:
+        patterns:
+          - "i18next"
+          - "react-i18next"
 
   - package-ecosystem: docker
     directory: /

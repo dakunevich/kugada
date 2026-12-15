@@ -116,7 +116,7 @@ function renderOverview() {
 }
 
 describe("OverviewPage & NeedsAttentionPanel (MSW + RTL)", () => {
-  beforeAll(() => mswServer.listen({ onUnhandledRequest: "error" }));
+  beforeAll(() => mswServer.listen({ onUnhandledFrame: "error" }));
   afterEach(() => mswServer.resetHandlers());
   afterAll(() => mswServer.close());
 
