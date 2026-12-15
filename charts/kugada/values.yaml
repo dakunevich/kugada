@@ -65,6 +65,17 @@ metrics:
     labels: {}
 
 # Optional Gateway API HTTPRoute to expose Kugada via Cilium Gateway (or any Gateway API controller).
+# Example for Cilium Gateway (ensure the Gateway listener allows routes from kugada-system namespace;
+# optionally set config.basePath: "/kugada" above to serve under a subpath):
+# httpRoute:
+#   enabled: true
+#   annotations: {}
+#   parentRefs:
+#     - name: main-gw            # Name of your Cilium Gateway
+#       namespace: kube-system   # Namespace where the Gateway lives
+#       sectionName: https       # Optional: specific listener name (e.g. http / https)
+#   hostnames:
+#     - kugada.example.com
 httpRoute:
   enabled: false
   annotations: {}
