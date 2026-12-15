@@ -1,4 +1,4 @@
-name: Release (GHCR Multi-Arch Docker & OCI Helm Chart)
+name: Release (GHCR Multi-Arch Docker, OCI Helm Chart & GitHub Release)
 
 on:
   push:
@@ -78,3 +78,51 @@ jobs:
           helm lint charts/kugada
           helm package charts/kugada --version "${CHART_VERSION}" --app-version "${CHART_VERSION}"
           helm push "kugada-${CHART_VERSION}.tgz" "oci://ghcr.io/${REPO_OWNER}/charts"
+
+  release-github:
+    name: Create GitHub Release
+    needs: [release-docker, release-helm]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Create GitHub Release with install instructions and changelog
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO_OWNER: ${{ github.repository_owner }}
+        run: |
+          TAG_NAME="${GITHUB_REF_NAME}"
+          CHART_VERSION="${TAG_NAME#v}"
+          OWNER_LOWER="${REPO_OWNER,,}"
+          EXTRA_FLAGS=()
+          if [[ "${TAG_NAME}" == *-* ]]; then
+            EXTRA_FLAGS+=(--prerelease)
+          fi
+
+          cat <<EOF > release-notes.md
+          ### Container Image (linux/amd64, linux/arm64)
+          \`\`\`bash
+          docker pull ghcr.io/${OWNER_LOWER}/kugada:${CHART_VERSION}
+          \`\`\`
+
+          ### Helm Chart (OCI)
+          \`\`\`bash
+          helm install kugada oci://ghcr.io/${OWNER_LOWER}/charts/kugada \\
+            --version ${CHART_VERSION} \\
+            --namespace kugada-system --create-namespace
+          \`\`\`
+          EOF
+
+          if gh release view "${TAG_NAME}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            gh release edit "${TAG_NAME}" \
+              --repo "${GITHUB_REPOSITORY}" \
+              --title "Kugada ${TAG_NAME}" \
+              --notes-file release-notes.md
+          else
+            gh release create "${TAG_NAME}" \
+              --repo "${GITHUB_REPOSITORY}" \
+              --title "Kugada ${TAG_NAME}" \
+              --notes-file release-notes.md \
+              --generate-notes \
+              "${EXTRA_FLAGS[@]}"
+          fi
