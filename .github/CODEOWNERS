@@ -1,0 +1,7 @@
+# Require owner review on all changes, especially CI/CD, Docker, Helm, and scripts.
+* @dakunevich
+/.github/ @dakunevich
+/Dockerfile @dakunevich
+/Makefile @dakunevich
+/charts/ @dakunevich
+/scripts/ @dakunevich
