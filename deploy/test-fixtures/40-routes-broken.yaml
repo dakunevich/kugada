@@ -1,0 +1,104 @@
+# 1. Broken HTTPRoute -> missing Service (ROUTE_BACKEND_MISSING)
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: missing-svc-route
+  namespace: kugada-app
+spec:
+  parentRefs:
+    - name: main-gw
+      namespace: kugada-infra
+      sectionName: http
+  hostnames:
+    - "broken.kugada.local"
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: does-not-exist
+          port: 8080
+---
+# 2. HTTPRoute -> Service with 0 ready endpoints (ROUTE_BACKEND_NO_ENDPOINTS)
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: zero-endpoints-route
+  namespace: kugada-app
+spec:
+  parentRefs:
+    - name: main-gw
+      namespace: kugada-infra
+      sectionName: http
+  hostnames:
+    - "empty.kugada.local"
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: empty-svc
+          port: 80
+---
+# 3. Cross-namespace HTTPRoute WITHOUT ReferenceGrant (REF_GRANT_MISSING)
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: no-grant-route
+  namespace: kugada-billing
+spec:
+  parentRefs:
+    - name: main-gw
+      namespace: kugada-infra
+      sectionName: http
+  hostnames:
+    - "auth.kugada.local"
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /auth
+      backendRefs:
+        - name: shared-auth
+          namespace: kugada-shared
+          port: 50051
+---
+# 4. Overlapping hostname + pathPrefix on same Gateway (ROUTE_HOST_OVERLAP)
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: web-route-overlap
+  namespace: kugada-app
+spec:
+  parentRefs:
+    - name: main-gw
+      namespace: kugada-infra
+      sectionName: http
+  hostnames:
+    - "app.kugada.local"
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /api
+      backendRefs:
+        - name: web-v2
+          port: 8080
+---
+# 5. Unused ReferenceGrant (REF_GRANT_UNUSED)
+apiVersion: gateway.networking.k8s.io/v1beta1
+kind: ReferenceGrant
+metadata:
+  name: unused-grant
+  namespace: kugada-shared
+spec:
+  from:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      namespace: kugada-app
+  to:
+    - group: ""
+      kind: Service
+      name: never-referenced-svc

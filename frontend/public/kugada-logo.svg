@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="kugada-gp-grad" x1="16" y1="16" x2="112" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3B82F6"/>
+      <stop offset="100%" stop-color="#22D3EE"/>
+    </linearGradient>
+  </defs>
+  <rect x="10" y="10" width="108" height="108" rx="26" fill="#0F172A"/>
+  <rect x="12" y="12" width="104" height="104" rx="24" stroke="url(#kugada-gp-grad)" stroke-opacity="0.45" stroke-width="2.5"/>
+  <path d="M28 38C46 31 82 31 100 38" stroke="url(#kugada-gp-grad)" stroke-width="8" stroke-linecap="round"/>
+  <path d="M35 50H93" stroke="url(#kugada-gp-grad)" stroke-width="5.5" stroke-linecap="round" stroke-opacity="0.85"/>
+  <path d="M44 37V96" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round"/>
+  <path d="M84 37V96" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round"/>
+  <path d="M26 74H64L96 63" stroke="#38BDF8" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M64 74L96 85" stroke="#4ADE80" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="26" cy="74" r="5.5" fill="#38BDF8"/>
+  <circle cx="64" cy="74" r="6" fill="#FFFFFF"/>
+  <circle cx="98" cy="62" r="5.5" fill="#38BDF8"/>
+  <circle cx="98" cy="86" r="5.5" fill="#4ADE80"/>
+</svg>

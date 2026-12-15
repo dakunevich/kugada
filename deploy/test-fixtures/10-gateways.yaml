@@ -1,0 +1,77 @@
+# Healthy primary Gateway with HTTP, HTTPS, gRPC, TLS passthrough, and TCP listeners
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: main-gw
+  namespace: kugada-infra
+spec:
+  gatewayClassName: cilium
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      hostname: "*.kugada.local"
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              gateway-access: allowed
+    - name: grpc
+      protocol: HTTP
+      port: 9000
+      hostname: "grpc.kugada.local"
+      allowedRoutes:
+        namespaces:
+          from: All
+    - name: tls-passthrough
+      protocol: TLS
+      port: 8443
+      hostname: "vault.kugada.local"
+      tls:
+        mode: Passthrough
+      allowedRoutes:
+        namespaces:
+          from: All
+    - name: tcp-db
+      protocol: TCP
+      port: 5432
+      allowedRoutes:
+        namespaces:
+          from: All
+---
+# Intentionally broken Gateway: conflicting listener hostnames on same port + missing TLS Secret
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: broken-gw
+  namespace: kugada-infra
+spec:
+  gatewayClassName: cilium
+  listeners:
+    - name: conflict-a
+      protocol: HTTP
+      port: 8080
+      hostname: "dup.kugada.local"
+      allowedRoutes:
+        namespaces:
+          from: All
+    - name: conflict-b
+      protocol: HTTP
+      port: 8080
+      hostname: "dup.kugada.local"
+      allowedRoutes:
+        namespaces:
+          from: All
+    - name: broken-tls
+      protocol: HTTPS
+      port: 443
+      hostname: "broken-tls.kugada.local"
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - kind: Secret
+            name: missing-tls-cert
+      allowedRoutes:
+        namespaces:
+          from: All

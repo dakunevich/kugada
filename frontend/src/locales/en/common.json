@@ -1,0 +1,46 @@
+{
+  "app": {
+    "name": "Kugada",
+    "subtitle": "Kubernetes Gateway Dashboard",
+    "readOnlyBadge": "Read-Only"
+  },
+  "nav": {
+    "overview": "Overview",
+    "topology": "Topology",
+    "httpRoutes": "HTTPRoutes",
+    "grpcRoutes": "GRPCRoutes",
+    "tlsRoutes": "TLSRoutes",
+    "tcpRoutes": "TCPRoutes",
+    "referenceGrants": "ReferenceGrants"
+  },
+  "header": {
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "language": "Language"
+  },
+  "status": {
+    "title": "Backend Connectivity",
+    "healthz": "Liveness (/api/v1/healthz)",
+    "readyz": "Readiness (/api/v1/readyz)",
+    "online": "Online",
+    "ready": "Cache Synced",
+    "syncing": "Syncing...",
+    "offline": "Unreachable",
+    "version": "Version",
+    "iterationBanner": "Iteration 0 scaffold is running. Connect a Kubernetes cluster and continue to Iteration 1 for live Informer cache & SSE."
+  },
+  "diagnostics": {
+    "GW_CLASS_MISSING": "GatewayClass {{gatewayClass}} not found",
+    "GW_NOT_ACCEPTED": "Gateway {{name}} is not accepted by controller",
+    "GW_NOT_PROGRAMMED": "Gateway {{name}} is not programmed",
+    "LISTENER_CONFLICTED": "Listener {{listener}} has a conflict",
+    "LISTENER_REFS_UNRESOLVED": "Listener {{listener}} has unresolved certificate or route references",
+    "ROUTE_DETACHED": "Route {{name}} is not accepted by any Gateway listener",
+    "ROUTE_PARENT_MISSING": "Parent Gateway {{parent}} does not exist",
+    "ROUTE_BACKEND_MISSING": "Backend Service {{service}} (port {{port}}) not found",
+    "ROUTE_BACKEND_NO_ENDPOINTS": "Service {{service}} has 0 ready endpoints",
+    "REF_GRANT_MISSING": "Cross-namespace reference to {{target}} lacks a matching ReferenceGrant",
+    "REF_GRANT_UNUSED": "ReferenceGrant {{name}} is not used by any active route or gateway",
+    "ROUTE_HOST_OVERLAP": "Overlapping hostname/pathPrefix ({{match}}) with another HTTPRoute"
+  }
+}

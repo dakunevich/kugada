@@ -1,0 +1,56 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@/i18n";
+import { App } from "@/App";
+import { useUIStore } from "@/store/uiStore";
+
+function renderApp() {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={qc}>
+      <App />
+    </QueryClientProvider>,
+  );
+}
+
+describe("Kugada App Shell", () => {
+  beforeEach(() => {
+    useUIStore.getState().setLanguage("en");
+    useUIStore.getState().setTheme("dark");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith("/healthz")) {
+          return new Response(JSON.stringify({ status: "ok", version: "0.1.0-test" }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+        return new Response(JSON.stringify({ ready: true, cacheSynced: true }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }),
+    );
+  });
+
+  it("renders Kugada brand and backend health status", async () => {
+    renderApp();
+    expect(screen.getByText("Kugada")).toBeInTheDocument();
+    expect(await screen.findByText("Online")).toBeInTheDocument();
+    expect(await screen.findByText("Cache Synced")).toBeInTheDocument();
+  });
+
+  it("switches UI language between EN and RU", async () => {
+    const user = userEvent.setup();
+    renderApp();
+    expect(screen.getByText("Read-Only")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Language" }));
+    expect(screen.getByText("Только чтение")).toBeInTheDocument();
+    expect(screen.getByText("Топология")).toBeInTheDocument();
+  });
+});

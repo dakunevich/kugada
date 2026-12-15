@@ -1,0 +1,136 @@
+# 1. Weighted HTTPRoute with path + header matches
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: web-route
+  namespace: kugada-app
+spec:
+  parentRefs:
+    - name: main-gw
+      namespace: kugada-infra
+      sectionName: http
+  hostnames:
+    - "app.kugada.local"
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /api
+          headers:
+            - name: X-Env
+              value: canary
+      filters:
+        - type: ResponseHeaderModifier
+          responseHeaderModifier:
+            add:
+              - name: X-Served-By
+                value: kugada-fixture
+      backendRefs:
+        - name: web-v1
+          port: 8080
+          weight: 80
+        - name: web-v2
+          port: 8080
+          weight: 20
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: web-v1
+          port: 8080
+          weight: 100
+---
+# 2. Cross-namespace HTTPRoute WITH valid ReferenceGrant
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: pay-route
+  namespace: kugada-billing
+spec:
+  parentRefs:
+    - name: main-gw
+      namespace: kugada-infra
+      sectionName: http
+  hostnames:
+    - "pay.kugada.local"
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /checkout
+      backendRefs:
+        - name: payments-core
+          namespace: kugada-payments
+          port: 80
+---
+apiVersion: gateway.networking.k8s.io/v1beta1
+kind: ReferenceGrant
+metadata:
+  name: allow-billing-to-payments
+  namespace: kugada-payments
+spec:
+  from:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      namespace: kugada-billing
+  to:
+    - group: ""
+      kind: Service
+      name: payments-core
+---
+# 3. GRPCRoute
+apiVersion: gateway.networking.k8s.io/v1
+kind: GRPCRoute
+metadata:
+  name: orders-grpc
+  namespace: kugada-app
+spec:
+  parentRefs:
+    - name: main-gw
+      namespace: kugada-infra
+      sectionName: grpc
+  hostnames:
+    - "grpc.kugada.local"
+  rules:
+    - matches:
+        - method:
+            service: orders.v1.OrderService
+            method: GetOrder
+      backendRefs:
+        - name: grpc-orders
+          port: 50051
+---
+# 4. TLSRoute (SNI passthrough)
+apiVersion: gateway.networking.k8s.io/v1alpha2
+kind: TLSRoute
+metadata:
+  name: vault-tls
+  namespace: kugada-app
+spec:
+  parentRefs:
+    - name: main-gw
+      namespace: kugada-infra
+      sectionName: tls-passthrough
+  hostnames:
+    - "vault.kugada.local"
+  rules:
+    - backendRefs:
+        - name: tls-vault
+          port: 8443
+---
+# 5. TCPRoute
+apiVersion: gateway.networking.k8s.io/v1alpha2
+kind: TCPRoute
+metadata:
+  name: pg-tcp
+  namespace: kugada-app
+spec:
+  parentRefs:
+    - name: main-gw
+      namespace: kugada-infra
+      sectionName: tcp-db
+  rules:
+    - backendRefs:
+        - name: pg-proxy
+          port: 5432

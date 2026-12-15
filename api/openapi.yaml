@@ -1,0 +1,683 @@
+openapi: 3.1.0
+info:
+  title: Kugada API
+  version: 0.1.0
+  description: >
+    Read-only REST & SSE API for Kugada (Kubernetes Gateway Dashboard) inspecting
+    gateway.networking.k8s.io resources, topology, and hybrid diagnostics.
+  license:
+    name: Apache-2.0
+    url: https://www.apache.org/licenses/LICENSE-2.0
+
+servers:
+  - url: /api/v1
+
+paths:
+  /healthz:
+    get:
+      operationId: getHealthz
+      summary: Liveness probe
+      responses:
+        "200":
+          description: Server process is alive
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+
+  /readyz:
+    get:
+      operationId: getReadyz
+      summary: Readiness probe (returns 200 once Informer caches are synced)
+      responses:
+        "200":
+          description: Server is ready to serve traffic
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReadyResponse"
+        "503":
+          description: Informer caches are not synced yet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReadyResponse"
+
+  /discovery:
+    get:
+      operationId: getDiscovery
+      summary: Discovered Gateway API CRDs, bundle version, channel, and RBAC scope
+      responses:
+        "200":
+          description: Cluster Gateway API discovery metadata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DiscoveryResponse"
+
+  /overview:
+    get:
+      operationId: getOverview
+      summary: Aggregated health counters by resource kind and listener summary
+      responses:
+        "200":
+          description: Overview dashboard snapshot
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OverviewResponse"
+
+  /topology:
+    get:
+      operationId: getTopology
+      summary: Full or filtered routing topology graph
+      parameters:
+        - name: namespace
+          in: query
+          schema:
+            type: string
+        - name: gatewayClass
+          in: query
+          schema:
+            type: string
+        - name: gateway
+          in: query
+          schema:
+            type: string
+        - name: onlyProblems
+          in: query
+          schema:
+            type: boolean
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Deterministic topology graph
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TopologyResponse"
+
+  /diagnostics:
+    get:
+      operationId: getDiagnostics
+      summary: List of active diagnostic issues (Needs Attention)
+      parameters:
+        - name: severity
+          in: query
+          schema:
+            $ref: "#/components/schemas/IssueSeverity"
+        - name: namespace
+          in: query
+          schema:
+            type: string
+        - name: kind
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Active diagnostics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DiagnosticsResponse"
+
+  /resources/{kind}:
+    get:
+      operationId: listResources
+      summary: List resources of a specific Gateway API or core kind
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/ResourceKindParam"
+        - name: namespace
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Resource list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResourceListResponse"
+
+  /resources/{kind}/{namespace}/{name}:
+    get:
+      operationId: getNamespacedResource
+      summary: Detailed resource view with diagnostics and direct relations
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/ResourceKindParam"
+        - name: namespace
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Resource detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResourceDetailResponse"
+        "404":
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /resources/{kind}/{namespace}/{name}/events:
+    get:
+      operationId: getResourceEvents
+      summary: Kubernetes Events for a resource (degrades gracefully on RBAC 403)
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/ResourceKindParam"
+        - name: namespace
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Resource events
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventsResponse"
+
+  /stream:
+    get:
+      operationId: streamEvents
+      summary: Server-Sent Events (SSE) real-time update stream
+      responses:
+        "200":
+          description: text/event-stream with topology_updated, resource_event, and heartbeat comments
+          content:
+            text/event-stream:
+              schema:
+                type: string
+
+components:
+  schemas:
+    HealthStatus:
+      type: string
+      enum: [healthy, warning, error, unknown]
+
+    IssueSeverity:
+      type: string
+      enum: [error, warning, info]
+
+    ResourceKindParam:
+      type: string
+      enum:
+        - gatewayclasses
+        - gateways
+        - httproutes
+        - grpcroutes
+        - tlsroutes
+        - tcproutes
+        - referencegrants
+        - services
+        - namespaces
+
+    HealthResponse:
+      type: object
+      required: [status, version]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        version:
+          type: string
+
+    ReadyResponse:
+      type: object
+      required: [ready, cacheSynced]
+      properties:
+        ready:
+          type: boolean
+        cacheSynced:
+          type: boolean
+        reason:
+          type: string
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+        code:
+          type: string
+
+    DiscoveredResource:
+      type: object
+      required: [group, version, kind, plural, available]
+      properties:
+        group:
+          type: string
+        version:
+          type: string
+        kind:
+          type: string
+        plural:
+          type: string
+        available:
+          type: boolean
+
+    DiscoveryResponse:
+      type: object
+      required: [gatewayApiInstalled, rbacScope, watchNamespaces, resources, endpointSlicesEnabled, eventsReadable]
+      properties:
+        gatewayApiInstalled:
+          type: boolean
+        bundleVersion:
+          type: string
+        channel:
+          type: string
+        rbacScope:
+          type: string
+          enum: [cluster, namespaced]
+        watchNamespaces:
+          type: array
+          items:
+            type: string
+        resources:
+          type: array
+          items:
+            $ref: "#/components/schemas/DiscoveredResource"
+        endpointSlicesEnabled:
+          type: boolean
+        eventsReadable:
+          type: boolean
+
+    KindHealthSummary:
+      type: object
+      required: [kind, total, healthy, warning, error]
+      properties:
+        kind:
+          type: string
+        total:
+          type: integer
+        healthy:
+          type: integer
+        warning:
+          type: integer
+        error:
+          type: integer
+
+    ListenerOverviewItem:
+      type: object
+      required: [gatewayNamespace, gatewayName, name, protocol, port, attachedRoutes, status, conditions]
+      properties:
+        gatewayNamespace:
+          type: string
+        gatewayName:
+          type: string
+        addresses:
+          type: array
+          items:
+            type: string
+        name:
+          type: string
+        protocol:
+          type: string
+        port:
+          type: integer
+        hostname:
+          type: string
+        attachedRoutes:
+          type: integer
+        status:
+          $ref: "#/components/schemas/HealthStatus"
+        conditions:
+          type: array
+          items:
+            $ref: "#/components/schemas/ConditionSummary"
+
+    OverviewResponse:
+      type: object
+      required: [kinds, listeners, issuesBySeverity]
+      properties:
+        kinds:
+          type: array
+          items:
+            $ref: "#/components/schemas/KindHealthSummary"
+        listeners:
+          type: array
+          items:
+            $ref: "#/components/schemas/ListenerOverviewItem"
+        issuesBySeverity:
+          type: object
+          required: [error, warning, info]
+          properties:
+            error:
+              type: integer
+            warning:
+              type: integer
+            info:
+              type: integer
+
+    ConditionSummary:
+      type: object
+      required: [type, status]
+      properties:
+        type:
+          type: string
+        status:
+          type: string
+          enum: ["True", "False", "Unknown"]
+        reason:
+          type: string
+        message:
+          type: string
+
+    ExtensionRefSummary:
+      type: object
+      required: [group, kind, name]
+      properties:
+        group:
+          type: string
+        kind:
+          type: string
+        name:
+          type: string
+
+    TopologyNode:
+      type: object
+      required: [id, kind, name, status, summary, issueIds]
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+          enum:
+            - GatewayClass
+            - Gateway
+            - Listener
+            - HTTPRoute
+            - GRPCRoute
+            - TLSRoute
+            - TCPRoute
+            - Service
+        name:
+          type: string
+        namespace:
+          type: string
+        status:
+          $ref: "#/components/schemas/HealthStatus"
+        missing:
+          type: boolean
+        externalNoRbac:
+          type: boolean
+        summary:
+          type: object
+          properties:
+            controllerName:
+              type: string
+            addresses:
+              type: array
+              items:
+                type: string
+            protocol:
+              type: string
+            port:
+              type: integer
+            hostname:
+              type: string
+            hostnames:
+              type: array
+              items:
+                type: string
+            attachedRoutes:
+              type: integer
+            extensionRefs:
+              type: array
+              items:
+                $ref: "#/components/schemas/ExtensionRefSummary"
+            readyEndpoints:
+              type: integer
+            totalEndpoints:
+              type: integer
+            conditions:
+              type: array
+              items:
+                $ref: "#/components/schemas/ConditionSummary"
+        issueIds:
+          type: array
+          items:
+            type: string
+
+    TopologyEdge:
+      type: object
+      required: [id, source, target, status]
+      properties:
+        id:
+          type: string
+        source:
+          type: string
+        target:
+          type: string
+        status:
+          type: string
+          enum: [valid, warning, error]
+        label:
+          type: string
+        metadata:
+          type: object
+          properties:
+            ruleCount:
+              type: integer
+            weight:
+              type: integer
+            weightPercent:
+              type: number
+            crossNamespace:
+              type: boolean
+            referenceGrantStatus:
+              type: string
+              enum: [granted, missing, not_required]
+            referenceGrantRef:
+              type: object
+              required: [namespace, name]
+              properties:
+                namespace:
+                  type: string
+                name:
+                  type: string
+            reason:
+              type: string
+
+    TopologyResponse:
+      type: object
+      required: [nodes, edges, stats]
+      properties:
+        nodes:
+          type: array
+          items:
+            $ref: "#/components/schemas/TopologyNode"
+        edges:
+          type: array
+          items:
+            $ref: "#/components/schemas/TopologyEdge"
+        stats:
+          type: object
+          required: [totalRoutes, totalNodes, totalEdges, problemNodes]
+          properties:
+            totalRoutes:
+              type: integer
+            totalNodes:
+              type: integer
+            totalEdges:
+              type: integer
+            problemNodes:
+              type: integer
+
+    ResourceRef:
+      type: object
+      required: [kind, name]
+      properties:
+        kind:
+          type: string
+        namespace:
+          type: string
+        name:
+          type: string
+
+    DiagnosticIssue:
+      type: object
+      required: [id, code, severity, resource, title, message, hint]
+      properties:
+        id:
+          type: string
+        code:
+          type: string
+        severity:
+          $ref: "#/components/schemas/IssueSeverity"
+        resource:
+          $ref: "#/components/schemas/ResourceRef"
+        params:
+          type: object
+          additionalProperties:
+            oneOf:
+              - type: string
+              - type: integer
+        title:
+          type: string
+        message:
+          type: string
+        controllerMessage:
+          type: string
+        hint:
+          type: string
+        suggestedAction:
+          type: object
+          required: [type]
+          properties:
+            type:
+              type: string
+              enum: [copy_yaml_snippet, open_resource]
+            yamlSnippet:
+              type: string
+            payload:
+              type: object
+              additionalProperties: true
+
+    DiagnosticsResponse:
+      type: object
+      required: [issues]
+      properties:
+        issues:
+          type: array
+          items:
+            $ref: "#/components/schemas/DiagnosticIssue"
+
+    ResourceListItem:
+      type: object
+      required: [kind, name, status, creationTimestamp]
+      properties:
+        kind:
+          type: string
+        namespace:
+          type: string
+        name:
+          type: string
+        status:
+          $ref: "#/components/schemas/HealthStatus"
+        creationTimestamp:
+          type: string
+          format: date-time
+        summary:
+          type: object
+          additionalProperties: true
+        issueCount:
+          type: integer
+
+    ResourceListResponse:
+      type: object
+      required: [kind, items]
+      properties:
+        kind:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ResourceListItem"
+
+    ResourceDetailResponse:
+      type: object
+      required: [kind, name, status, raw, diagnostics, relations]
+      properties:
+        kind:
+          type: string
+        namespace:
+          type: string
+        name:
+          type: string
+        status:
+          $ref: "#/components/schemas/HealthStatus"
+        raw:
+          type: object
+          additionalProperties: true
+        diagnostics:
+          type: array
+          items:
+            $ref: "#/components/schemas/DiagnosticIssue"
+        relations:
+          $ref: "#/components/schemas/TopologyResponse"
+
+    K8sEventItem:
+      type: object
+      required: [type, reason, message, count]
+      properties:
+        type:
+          type: string
+        reason:
+          type: string
+        message:
+          type: string
+        count:
+          type: integer
+        firstTimestamp:
+          type: string
+        lastTimestamp:
+          type: string
+        source:
+          type: string
+
+    EventsResponse:
+      type: object
+      required: [readable, items]
+      properties:
+        readable:
+          type: boolean
+        reason:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/K8sEventItem"

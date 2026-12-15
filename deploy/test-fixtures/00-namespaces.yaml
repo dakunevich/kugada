@@ -1,0 +1,36 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kugada-infra
+  labels:
+    kugada.io/fixture: "true"
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kugada-app
+  labels:
+    kugada.io/fixture: "true"
+    gateway-access: allowed
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kugada-billing
+  labels:
+    kugada.io/fixture: "true"
+    gateway-access: allowed
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kugada-payments
+  labels:
+    kugada.io/fixture: "true"
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kugada-shared
+  labels:
+    kugada.io/fixture: "true"

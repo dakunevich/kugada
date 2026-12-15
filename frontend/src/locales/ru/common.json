@@ -1,0 +1,46 @@
+{
+  "app": {
+    "name": "Kugada",
+    "subtitle": "Kubernetes Gateway Dashboard",
+    "readOnlyBadge": "Только чтение"
+  },
+  "nav": {
+    "overview": "Обзор",
+    "topology": "Топология",
+    "httpRoutes": "HTTPRoutes",
+    "grpcRoutes": "GRPCRoutes",
+    "tlsRoutes": "TLSRoutes",
+    "tcpRoutes": "TCPRoutes",
+    "referenceGrants": "ReferenceGrants"
+  },
+  "header": {
+    "themeLight": "Светлая",
+    "themeDark": "Тёмная",
+    "language": "Язык"
+  },
+  "status": {
+    "title": "Состояние Backend",
+    "healthz": "Liveness (/api/v1/healthz)",
+    "readyz": "Readiness (/api/v1/readyz)",
+    "online": "Доступен",
+    "ready": "Кэш синхронизирован",
+    "syncing": "Синхронизация...",
+    "offline": "Недоступен",
+    "version": "Версия",
+    "iterationBanner": "Каркас Итерации 0 запущен. Подключите Kubernetes-кластер и переходите к Итерации 1 для живого Informer-кэша и SSE."
+  },
+  "diagnostics": {
+    "GW_CLASS_MISSING": "GatewayClass {{gatewayClass}} не найден",
+    "GW_NOT_ACCEPTED": "Gateway {{name}} не принят контроллером",
+    "GW_NOT_PROGRAMMED": "Gateway {{name}} не запрограммирован в Envoy",
+    "LISTENER_CONFLICTED": "Конфликт у Listener {{listener}}",
+    "LISTENER_REFS_UNRESOLVED": "У Listener {{listener}} не разрешены ссылки на TLS Secret или маршруты",
+    "ROUTE_DETACHED": "Маршрут {{name}} не принят ни одним Listener",
+    "ROUTE_PARENT_MISSING": "Родительский Gateway {{parent}} не найден",
+    "ROUTE_BACKEND_MISSING": "Целевой Service {{service}} (порт {{port}}) не найден",
+    "ROUTE_BACKEND_NO_ENDPOINTS": "У Service {{service}} нет готовых эндпоинтов (0 Ready)",
+    "REF_GRANT_MISSING": "Для cross-namespace ссылки на {{target}} отсутствует ReferenceGrant",
+    "REF_GRANT_UNUSED": "ReferenceGrant {{name}} не используется активными ресурсами",
+    "ROUTE_HOST_OVERLAP": "Пересечение hostname/pathPrefix ({{match}}) с другим HTTPRoute"
+  }
+}
