@@ -63,6 +63,15 @@ jobs:
         with:
           persist-credentials: false
 
+      # Pin Helm v3.17.4 (uses oras.Copy instead of oras.ExtendedCopy) until Helm ships
+      # oras-project/oras-go#1946; Helm >=3.18 fails `helm push` to GHCR with
+      # `failed to perform "Tag" on destination: sha256:... not found`.
+      - name: Set up Helm v3.17.4
+        uses: Azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v3.17.4
+          checksum-policy: required
+
       - name: Login to GHCR OCI Registry
         env:
           GHCR_USER: ${{ github.actor }}
